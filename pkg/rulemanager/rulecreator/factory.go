@@ -4,10 +4,10 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/kubescape/node-agent/pkg/contextdetection"
-	"github.com/kubescape/node-agent/pkg/rulemanager/prefilter"
-	typesv1 "github.com/kubescape/node-agent/pkg/rulemanager/types/v1"
-	"github.com/kubescape/node-agent/pkg/utils"
+	"github.com/k8sstormcenter/bob-daemon/pkg/contextdetection"
+	"github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/prefilter"
+	typesv1 "github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/types/v1"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
 )
 
 var _ RuleCreator = (*RuleCreatorImpl)(nil)

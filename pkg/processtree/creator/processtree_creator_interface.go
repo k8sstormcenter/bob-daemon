@@ -3,7 +3,7 @@ package processtreecreator
 import (
 	"github.com/armosec/armoapi-go/armotypes"
 	"github.com/goradd/maps"
-	"github.com/kubescape/node-agent/pkg/processtree/conversion"
+	"github.com/k8sstormcenter/bob-daemon/pkg/processtree/conversion"
 )
 
 type ProcessTreeCreator interface {

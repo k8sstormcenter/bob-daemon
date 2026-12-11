@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/google/cel-go/cel"
-	"github.com/kubescape/node-agent/pkg/config"
+	"github.com/k8sstormcenter/bob-daemon/pkg/config"
 	"github.com/stretchr/testify/assert"
 )
 

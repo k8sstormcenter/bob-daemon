@@ -3,7 +3,7 @@ package dnsmanager
 import (
 	mapset "github.com/deckarep/golang-set/v2"
 	containercollection "github.com/inspektor-gadget/inspektor-gadget/pkg/container-collection"
-	"github.com/kubescape/node-agent/pkg/utils"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
 )
 
 type DNSManagerMock struct {

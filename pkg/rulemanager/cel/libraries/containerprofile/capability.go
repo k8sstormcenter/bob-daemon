@@ -3,8 +3,8 @@ package containerprofile
 import (
 	"github.com/google/cel-go/common/types"
 	"github.com/google/cel-go/common/types/ref"
-	"github.com/kubescape/node-agent/pkg/rulemanager/cel/libraries/cache"
-	"github.com/kubescape/node-agent/pkg/rulemanager/profilehelper"
+	"github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/cel/libraries/cache"
+	"github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/profilehelper"
 )
 
 func (l *containerProfileLibrary) wasCapabilityUsed(containerID, capabilityName ref.Val) ref.Val {

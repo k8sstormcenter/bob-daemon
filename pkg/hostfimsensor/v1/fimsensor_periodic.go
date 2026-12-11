@@ -6,11 +6,11 @@ import (
 	"sync"
 	"time"
 
+	"github.com/k8sstormcenter/bob-daemon/pkg/exporters"
+	fimtypes "github.com/k8sstormcenter/bob-daemon/pkg/hostfimsensor"
+	"github.com/k8sstormcenter/bob-daemon/pkg/hostfimsensor/v1/filetree"
 	"github.com/kubescape/go-logger"
 	"github.com/kubescape/go-logger/helpers"
-	"github.com/kubescape/node-agent/pkg/exporters"
-	fimtypes "github.com/kubescape/node-agent/pkg/hostfimsensor"
-	"github.com/kubescape/node-agent/pkg/hostfimsensor/v1/filetree"
 )
 
 // HostFimSensorPeriodic implements HostFimSensor using periodic scanning

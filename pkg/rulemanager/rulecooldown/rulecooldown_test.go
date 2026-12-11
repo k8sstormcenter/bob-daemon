@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/armosec/armoapi-go/armotypes"
-	"github.com/kubescape/node-agent/pkg/rulemanager/types"
+	"github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/types"
 	"github.com/stretchr/testify/assert"
 )
 

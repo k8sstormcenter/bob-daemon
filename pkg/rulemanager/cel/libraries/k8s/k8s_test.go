@@ -5,10 +5,10 @@ import (
 	"testing"
 
 	"github.com/google/cel-go/cel"
+	"github.com/k8sstormcenter/bob-daemon/pkg/config"
+	"github.com/k8sstormcenter/bob-daemon/pkg/objectcache/k8scache"
+	"github.com/k8sstormcenter/bob-daemon/pkg/objectcache/v1"
 	"github.com/kubescape/k8s-interface/k8sinterface"
-	"github.com/kubescape/node-agent/pkg/config"
-	"github.com/kubescape/node-agent/pkg/objectcache/k8scache"
-	"github.com/kubescape/node-agent/pkg/objectcache/v1"
 	"github.com/stretchr/testify/assert"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"

@@ -5,8 +5,8 @@ import (
 
 	"github.com/armosec/armoapi-go/armotypes"
 	"github.com/armosec/armoapi-go/armotypes/common"
-	"github.com/kubescape/node-agent/pkg/ebpf/events"
-	"github.com/kubescape/node-agent/pkg/rulemanager/types"
+	"github.com/k8sstormcenter/bob-daemon/pkg/ebpf/events"
+	"github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/types"
 )
 
 type ProcfsFailureSetter struct {

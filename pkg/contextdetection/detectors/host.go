@@ -4,7 +4,7 @@ import (
 	"os"
 
 	containercollection "github.com/inspektor-gadget/inspektor-gadget/pkg/container-collection"
-	"github.com/kubescape/node-agent/pkg/contextdetection"
+	"github.com/k8sstormcenter/bob-daemon/pkg/contextdetection"
 )
 
 type HostContextInfo struct {

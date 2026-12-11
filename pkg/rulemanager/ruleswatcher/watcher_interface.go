@@ -3,7 +3,7 @@ package ruleswatcher
 import (
 	"context"
 
-	"github.com/kubescape/node-agent/pkg/watcher"
+	"github.com/k8sstormcenter/bob-daemon/pkg/watcher"
 )
 
 type RulesWatcher interface {

@@ -6,10 +6,10 @@ import (
 	"sync"
 	"time"
 
+	"github.com/k8sstormcenter/bob-daemon/pkg/metricsmanager"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
 	"github.com/kubescape/go-logger"
 	"github.com/kubescape/go-logger/helpers"
-	"github.com/kubescape/node-agent/pkg/metricsmanager"
-	"github.com/kubescape/node-agent/pkg/utils"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 	"github.com/prometheus/client_golang/prometheus/promhttp"

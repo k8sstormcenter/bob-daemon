@@ -5,9 +5,9 @@ import (
 	"time"
 
 	"github.com/hashicorp/golang-lru/v2/expirable"
+	fimtypes "github.com/k8sstormcenter/bob-daemon/pkg/hostfimsensor"
 	"github.com/kubescape/go-logger"
 	"github.com/kubescape/go-logger/helpers"
-	fimtypes "github.com/kubescape/node-agent/pkg/hostfimsensor"
 )
 
 // dedupCache handles de-duplication of FIM events using expirable.LRU

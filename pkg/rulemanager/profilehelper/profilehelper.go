@@ -3,7 +3,7 @@ package profilehelper
 import (
 	"errors"
 
-	"github.com/kubescape/node-agent/pkg/objectcache"
+	"github.com/k8sstormcenter/bob-daemon/pkg/objectcache"
 	corev1 "k8s.io/api/core/v1"
 )
 

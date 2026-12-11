@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	fimtypes "github.com/kubescape/node-agent/pkg/hostfimsensor"
-	"github.com/kubescape/node-agent/pkg/malwaremanager"
-	"github.com/kubescape/node-agent/pkg/rulemanager/types"
+	fimtypes "github.com/k8sstormcenter/bob-daemon/pkg/hostfimsensor"
+	"github.com/k8sstormcenter/bob-daemon/pkg/malwaremanager"
+	"github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/types"
 )
 
 // mockExporter implements the exporters.Exporter interface for testing.

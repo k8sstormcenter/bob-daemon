@@ -8,14 +8,14 @@ import (
 	"strings"
 	"time"
 
+	"github.com/k8sstormcenter/bob-daemon/pkg/exporters"
+	"github.com/k8sstormcenter/bob-daemon/pkg/hostfimsensor/v1"
+	processtreecreator "github.com/k8sstormcenter/bob-daemon/pkg/processtree/config"
+	"github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/cel/libraries/cache"
+	"github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/rulecooldown"
 	"github.com/kubescape/backend/pkg/servicediscovery"
 	"github.com/kubescape/backend/pkg/servicediscovery/schema"
 	servicediscoveryv3 "github.com/kubescape/backend/pkg/servicediscovery/v3"
-	"github.com/kubescape/node-agent/pkg/exporters"
-	"github.com/kubescape/node-agent/pkg/hostfimsensor/v1"
-	processtreecreator "github.com/kubescape/node-agent/pkg/processtree/config"
-	"github.com/kubescape/node-agent/pkg/rulemanager/cel/libraries/cache"
-	"github.com/kubescape/node-agent/pkg/rulemanager/rulecooldown"
 	"github.com/spf13/viper"
 )
 

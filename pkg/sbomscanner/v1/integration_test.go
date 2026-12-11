@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	pb "github.com/kubescape/node-agent/pkg/sbomscanner/v1/proto"
+	pb "github.com/k8sstormcenter/bob-daemon/pkg/sbomscanner/v1/proto"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"

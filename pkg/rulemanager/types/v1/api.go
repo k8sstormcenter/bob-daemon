@@ -1,7 +1,7 @@
 package types
 
 import (
-	"github.com/kubescape/node-agent/pkg/rulemanager/types"
+	"github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/types"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 )
 

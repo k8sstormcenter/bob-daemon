@@ -4,8 +4,8 @@ import (
 	"context"
 	"os"
 
+	sbomscanner "github.com/k8sstormcenter/bob-daemon/pkg/sbomscanner/v1"
 	beUtils "github.com/kubescape/backend/pkg/utils"
-	sbomscanner "github.com/kubescape/node-agent/pkg/sbomscanner/v1"
 	_ "modernc.org/sqlite"
 )
 

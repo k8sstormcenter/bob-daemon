@@ -1,9 +1,9 @@
 package dnscache
 
 import (
+	"github.com/k8sstormcenter/bob-daemon/pkg/dnsmanager"
+	"github.com/k8sstormcenter/bob-daemon/pkg/objectcache"
 	"github.com/kubescape/go-logger"
-	"github.com/kubescape/node-agent/pkg/dnsmanager"
-	"github.com/kubescape/node-agent/pkg/objectcache"
 )
 
 var _ objectcache.DnsCache = (*DnsCacheImpl)(nil)

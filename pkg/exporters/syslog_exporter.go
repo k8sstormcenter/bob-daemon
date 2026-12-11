@@ -6,9 +6,9 @@ import (
 	"os"
 	"time"
 
-	"github.com/kubescape/node-agent/pkg/hostfimsensor"
-	"github.com/kubescape/node-agent/pkg/malwaremanager"
-	"github.com/kubescape/node-agent/pkg/rulemanager/types"
+	"github.com/k8sstormcenter/bob-daemon/pkg/hostfimsensor"
+	"github.com/k8sstormcenter/bob-daemon/pkg/malwaremanager"
+	"github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/types"
 
 	"github.com/kubescape/go-logger"
 	"github.com/kubescape/go-logger/helpers"

@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kubescape/node-agent/pkg/seccompmanager"
-	"github.com/kubescape/node-agent/pkg/storage"
+	"github.com/k8sstormcenter/bob-daemon/pkg/seccompmanager"
+	"github.com/k8sstormcenter/bob-daemon/pkg/storage"
 	v1beta1api "github.com/kubescape/storage/pkg/apis/softwarecomposition/v1beta1"
 	"github.com/stretchr/testify/assert"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"

@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/k8sstormcenter/bob-daemon/pkg/objectcache"
 	helpersv1 "github.com/kubescape/k8s-interface/instanceidhandler/v1/helpers"
-	"github.com/kubescape/node-agent/pkg/objectcache"
 	"github.com/kubescape/storage/pkg/apis/softwarecomposition/v1beta1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

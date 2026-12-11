@@ -3,8 +3,8 @@ package containerwatcher
 import (
 	"context"
 
-	"github.com/kubescape/node-agent/pkg/config"
-	"github.com/kubescape/node-agent/pkg/utils"
+	"github.com/k8sstormcenter/bob-daemon/pkg/config"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
 )
 
 // TracerInterface defines the common interface for all eBPF tracers

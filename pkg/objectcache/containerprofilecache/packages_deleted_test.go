@@ -14,8 +14,8 @@ import (
 // surviving importer is listed in the failure message.
 func TestLegacyPackagesDeleted(t *testing.T) {
 	const (
-		legacyAP = "github.com/kubescape/node-agent/pkg/objectcache/applicationprofilecache"
-		legacyNN = "github.com/kubescape/node-agent/pkg/objectcache/networkneighborhoodcache"
+		legacyAP = "github.com/k8sstormcenter/bob-daemon/pkg/objectcache/applicationprofilecache"
+		legacyNN = "github.com/k8sstormcenter/bob-daemon/pkg/objectcache/networkneighborhoodcache"
 	)
 
 	cfg := &packages.Config{

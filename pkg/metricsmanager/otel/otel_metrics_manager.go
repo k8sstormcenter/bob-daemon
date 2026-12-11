@@ -10,9 +10,9 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
 
-	"github.com/kubescape/node-agent/pkg/metricsmanager"
-	"github.com/kubescape/node-agent/pkg/otelsetup"
-	"github.com/kubescape/node-agent/pkg/utils"
+	"github.com/k8sstormcenter/bob-daemon/pkg/metricsmanager"
+	"github.com/k8sstormcenter/bob-daemon/pkg/otelsetup"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
 )
 
 var _ metricsmanager.MetricsManager = (*OTELMetricsManager)(nil)

@@ -3,8 +3,8 @@ package rulecreator
 import (
 	"strings"
 
-	"github.com/kubescape/node-agent/pkg/contextdetection"
-	typesv1 "github.com/kubescape/node-agent/pkg/rulemanager/types/v1"
+	"github.com/k8sstormcenter/bob-daemon/pkg/contextdetection"
+	typesv1 "github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/types/v1"
 )
 
 // RuleMatchesContext is the single source of truth for context-based rule matching.

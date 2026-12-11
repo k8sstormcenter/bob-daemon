@@ -9,9 +9,9 @@ import (
 	"github.com/goradd/maps"
 	lru "github.com/hashicorp/golang-lru/v2"
 	containercollection "github.com/inspektor-gadget/inspektor-gadget/pkg/container-collection"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
 	"github.com/kubescape/go-logger"
 	"github.com/kubescape/go-logger/helpers"
-	"github.com/kubescape/node-agent/pkg/utils"
 	"istio.io/pkg/cache"
 )
 

@@ -4,9 +4,9 @@ import (
 	"errors"
 
 	containercollection "github.com/inspektor-gadget/inspektor-gadget/pkg/container-collection"
+	"github.com/k8sstormcenter/bob-daemon/pkg/contextdetection"
 	"github.com/kubescape/go-logger"
 	"github.com/kubescape/go-logger/helpers"
-	"github.com/kubescape/node-agent/pkg/contextdetection"
 )
 
 var (

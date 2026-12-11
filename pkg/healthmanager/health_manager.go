@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/kubescape/node-agent/pkg/containerwatcher"
+	"github.com/k8sstormcenter/bob-daemon/pkg/containerwatcher"
 
 	"github.com/kubescape/go-logger"
 	"github.com/kubescape/go-logger/helpers"

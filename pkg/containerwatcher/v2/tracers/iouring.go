@@ -10,12 +10,12 @@ import (
 	ocihandler "github.com/inspektor-gadget/inspektor-gadget/pkg/operators/oci-handler"
 	"github.com/inspektor-gadget/inspektor-gadget/pkg/operators/simple"
 	"github.com/inspektor-gadget/inspektor-gadget/pkg/runtime"
+	"github.com/k8sstormcenter/bob-daemon/pkg/config"
+	"github.com/k8sstormcenter/bob-daemon/pkg/containerwatcher"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
+	kernel "github.com/k8sstormcenter/bob-daemon/pkg/validator/ebpf"
 	"github.com/kubescape/go-logger"
 	"github.com/kubescape/go-logger/helpers"
-	"github.com/kubescape/node-agent/pkg/config"
-	"github.com/kubescape/node-agent/pkg/containerwatcher"
-	"github.com/kubescape/node-agent/pkg/utils"
-	kernel "github.com/kubescape/node-agent/pkg/validator/ebpf"
 	orasoci "oras.land/oras-go/v2/content/oci"
 )
 

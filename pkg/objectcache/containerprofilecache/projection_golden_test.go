@@ -7,9 +7,9 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/kubescape/node-agent/pkg/objectcache"
-	"github.com/kubescape/node-agent/pkg/objectcache/callstackcache"
-	typesv1 "github.com/kubescape/node-agent/pkg/rulemanager/types/v1"
+	"github.com/k8sstormcenter/bob-daemon/pkg/objectcache"
+	"github.com/k8sstormcenter/bob-daemon/pkg/objectcache/callstackcache"
+	typesv1 "github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/types/v1"
 	"github.com/kubescape/storage/pkg/apis/softwarecomposition/v1beta1"
 	"github.com/kubescape/storage/pkg/registry/file/dynamicpathdetector"
 	"github.com/stretchr/testify/assert"

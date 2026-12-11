@@ -1,8 +1,8 @@
 package ruleadapters
 
 import (
-	"github.com/kubescape/node-agent/pkg/ebpf/events"
-	"github.com/kubescape/node-agent/pkg/rulemanager/types"
+	"github.com/k8sstormcenter/bob-daemon/pkg/ebpf/events"
+	"github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/types"
 )
 
 type EventRuleAdapter interface {

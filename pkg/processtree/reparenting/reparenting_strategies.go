@@ -6,8 +6,8 @@ import (
 
 	"github.com/armosec/armoapi-go/armotypes"
 	"github.com/goradd/maps"
-	containerprocesstree "github.com/kubescape/node-agent/pkg/processtree/container"
-	"github.com/kubescape/node-agent/pkg/processtree/reparenting/strategies"
+	containerprocesstree "github.com/k8sstormcenter/bob-daemon/pkg/processtree/container"
+	"github.com/k8sstormcenter/bob-daemon/pkg/processtree/reparenting/strategies"
 )
 
 type reparentingLogicImpl struct {

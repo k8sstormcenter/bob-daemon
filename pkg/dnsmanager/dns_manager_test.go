@@ -11,7 +11,7 @@ import (
 	"math/rand/v2"
 
 	containercollection "github.com/inspektor-gadget/inspektor-gadget/pkg/container-collection"
-	"github.com/kubescape/node-agent/pkg/utils"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
 	"github.com/stretchr/testify/assert"
 
 	mapset "github.com/deckarep/golang-set/v2"

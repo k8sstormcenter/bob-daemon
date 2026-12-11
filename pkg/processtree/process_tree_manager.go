@@ -7,11 +7,11 @@ import (
 
 	"github.com/armosec/armoapi-go/armotypes"
 	"github.com/hashicorp/golang-lru/v2/expirable"
-	"github.com/kubescape/node-agent/pkg/config"
-	containerprocesstree "github.com/kubescape/node-agent/pkg/processtree/container"
-	"github.com/kubescape/node-agent/pkg/processtree/conversion"
-	processtreecreator "github.com/kubescape/node-agent/pkg/processtree/creator"
-	"github.com/kubescape/node-agent/pkg/utils"
+	"github.com/k8sstormcenter/bob-daemon/pkg/config"
+	containerprocesstree "github.com/k8sstormcenter/bob-daemon/pkg/processtree/container"
+	"github.com/k8sstormcenter/bob-daemon/pkg/processtree/conversion"
+	processtreecreator "github.com/k8sstormcenter/bob-daemon/pkg/processtree/creator"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
 )
 
 type treeCacheKey struct {

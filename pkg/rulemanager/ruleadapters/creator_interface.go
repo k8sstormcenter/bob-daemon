@@ -1,10 +1,10 @@
 package ruleadapters
 
 import (
-	"github.com/kubescape/node-agent/pkg/ebpf/events"
-	"github.com/kubescape/node-agent/pkg/objectcache"
-	"github.com/kubescape/node-agent/pkg/rulemanager/types"
-	typesv1 "github.com/kubescape/node-agent/pkg/rulemanager/types/v1"
+	"github.com/k8sstormcenter/bob-daemon/pkg/ebpf/events"
+	"github.com/k8sstormcenter/bob-daemon/pkg/objectcache"
+	"github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/types"
+	typesv1 "github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/types/v1"
 )
 
 type RuleFailureCreatorInterface interface {

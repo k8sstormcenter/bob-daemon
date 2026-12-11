@@ -5,8 +5,8 @@ import (
 
 	"github.com/google/cel-go/common/types"
 	"github.com/goradd/maps"
-	"github.com/kubescape/node-agent/pkg/objectcache"
-	objectcachev1 "github.com/kubescape/node-agent/pkg/objectcache/v1"
+	"github.com/k8sstormcenter/bob-daemon/pkg/objectcache"
+	objectcachev1 "github.com/k8sstormcenter/bob-daemon/pkg/objectcache/v1"
 	"github.com/kubescape/storage/pkg/apis/softwarecomposition/v1beta1"
 	"github.com/stretchr/testify/assert"
 	corev1 "k8s.io/api/core/v1"

@@ -9,15 +9,15 @@ import (
 	containercollection "github.com/inspektor-gadget/inspektor-gadget/pkg/container-collection"
 	tracercollection "github.com/inspektor-gadget/inspektor-gadget/pkg/tracer-collection"
 	"github.com/inspektor-gadget/inspektor-gadget/pkg/types"
+	"github.com/k8sstormcenter/bob-daemon/pkg/config"
+	"github.com/k8sstormcenter/bob-daemon/pkg/containerwatcher"
+	"github.com/k8sstormcenter/bob-daemon/pkg/ebpf/events"
+	"github.com/k8sstormcenter/bob-daemon/pkg/processtree"
+	"github.com/k8sstormcenter/bob-daemon/pkg/processtree/conversion"
+	"github.com/k8sstormcenter/bob-daemon/pkg/processtree/feeder"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
 	"github.com/kubescape/go-logger"
 	"github.com/kubescape/go-logger/helpers"
-	"github.com/kubescape/node-agent/pkg/config"
-	"github.com/kubescape/node-agent/pkg/containerwatcher"
-	"github.com/kubescape/node-agent/pkg/ebpf/events"
-	"github.com/kubescape/node-agent/pkg/processtree"
-	"github.com/kubescape/node-agent/pkg/processtree/conversion"
-	"github.com/kubescape/node-agent/pkg/processtree/feeder"
-	"github.com/kubescape/node-agent/pkg/utils"
 )
 
 const (

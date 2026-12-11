@@ -8,12 +8,12 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/kubescape/node-agent/pkg/config"
-	"github.com/kubescape/node-agent/pkg/nodeprofilemanager"
-	"github.com/kubescape/node-agent/pkg/objectcache"
-	"github.com/kubescape/node-agent/pkg/otelsetup"
-	"github.com/kubescape/node-agent/pkg/rulemanager"
-	"github.com/kubescape/node-agent/pkg/utils"
+	"github.com/k8sstormcenter/bob-daemon/pkg/config"
+	"github.com/k8sstormcenter/bob-daemon/pkg/nodeprofilemanager"
+	"github.com/k8sstormcenter/bob-daemon/pkg/objectcache"
+	"github.com/k8sstormcenter/bob-daemon/pkg/otelsetup"
+	"github.com/k8sstormcenter/bob-daemon/pkg/rulemanager"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
 
 	"github.com/armosec/armoapi-go/armotypes"
 	"github.com/armosec/utils-k8s-go/armometadata"

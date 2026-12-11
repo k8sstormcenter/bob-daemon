@@ -2,8 +2,8 @@ package types
 
 import (
 	"github.com/armosec/armoapi-go/armotypes"
-	"github.com/kubescape/node-agent/pkg/rulemanager/prefilter"
-	"github.com/kubescape/node-agent/pkg/utils"
+	"github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/prefilter"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 

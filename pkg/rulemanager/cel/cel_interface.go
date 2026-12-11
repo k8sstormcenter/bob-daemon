@@ -2,9 +2,9 @@ package cel
 
 import (
 	"github.com/google/cel-go/cel"
-	"github.com/kubescape/node-agent/pkg/ebpf/events"
-	typesv1 "github.com/kubescape/node-agent/pkg/rulemanager/types/v1"
-	"github.com/kubescape/node-agent/pkg/utils"
+	"github.com/k8sstormcenter/bob-daemon/pkg/ebpf/events"
+	typesv1 "github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/types/v1"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
 )
 
 type RuleEvaluator interface {

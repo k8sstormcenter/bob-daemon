@@ -3,7 +3,7 @@ package validator
 import (
 	"testing"
 
-	"github.com/kubescape/node-agent/pkg/config"
+	"github.com/k8sstormcenter/bob-daemon/pkg/config"
 )
 
 func TestInt8ToStr(t *testing.T) {

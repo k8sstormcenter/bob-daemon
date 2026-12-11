@@ -7,9 +7,9 @@ import (
 	"os"
 	"time"
 
-	"github.com/kubescape/node-agent/pkg/cooldownqueue"
-	"github.com/kubescape/node-agent/pkg/k8sclient"
-	"github.com/kubescape/node-agent/pkg/watcher"
+	"github.com/k8sstormcenter/bob-daemon/pkg/cooldownqueue"
+	"github.com/k8sstormcenter/bob-daemon/pkg/k8sclient"
+	"github.com/k8sstormcenter/bob-daemon/pkg/watcher"
 	spdxv1beta1 "github.com/kubescape/storage/pkg/generated/clientset/versioned/typed/softwarecomposition/v1beta1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/tools/pager"

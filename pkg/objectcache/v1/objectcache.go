@@ -1,7 +1,7 @@
 package objectcache
 
 import (
-	"github.com/kubescape/node-agent/pkg/objectcache"
+	"github.com/k8sstormcenter/bob-daemon/pkg/objectcache"
 )
 
 var _ objectcache.ObjectCache = (*ObjectCacheImpl)(nil)

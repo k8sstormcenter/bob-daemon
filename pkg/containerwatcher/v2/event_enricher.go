@@ -4,11 +4,11 @@ import (
 	"fmt"
 
 	"github.com/armosec/armoapi-go/armotypes"
+	ebpfevents "github.com/k8sstormcenter/bob-daemon/pkg/ebpf/events"
+	"github.com/k8sstormcenter/bob-daemon/pkg/processtree"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
 	"github.com/kubescape/go-logger"
 	"github.com/kubescape/go-logger/helpers"
-	ebpfevents "github.com/kubescape/node-agent/pkg/ebpf/events"
-	"github.com/kubescape/node-agent/pkg/processtree"
-	"github.com/kubescape/node-agent/pkg/utils"
 )
 
 // EventEnricher handles event enrichment with metrics and logging

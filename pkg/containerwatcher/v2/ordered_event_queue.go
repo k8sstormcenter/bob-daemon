@@ -4,9 +4,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
 	"github.com/kubescape/go-logger"
 	"github.com/kubescape/go-logger/helpers"
-	"github.com/kubescape/node-agent/pkg/utils"
 )
 
 type EventEntry struct {

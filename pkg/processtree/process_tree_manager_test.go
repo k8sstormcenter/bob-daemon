@@ -7,11 +7,11 @@ import (
 
 	containercollection "github.com/inspektor-gadget/inspektor-gadget/pkg/container-collection"
 	eventtypes "github.com/inspektor-gadget/inspektor-gadget/pkg/types"
-	"github.com/kubescape/node-agent/pkg/config"
-	"github.com/kubescape/node-agent/pkg/ebpf/events"
-	containerprocesstree "github.com/kubescape/node-agent/pkg/processtree/container"
-	processtreecreator "github.com/kubescape/node-agent/pkg/processtree/creator"
-	"github.com/kubescape/node-agent/pkg/utils"
+	"github.com/k8sstormcenter/bob-daemon/pkg/config"
+	"github.com/k8sstormcenter/bob-daemon/pkg/ebpf/events"
+	containerprocesstree "github.com/k8sstormcenter/bob-daemon/pkg/processtree/container"
+	processtreecreator "github.com/k8sstormcenter/bob-daemon/pkg/processtree/creator"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/kubescape/node-agent/pkg/exporters"
+	"github.com/k8sstormcenter/bob-daemon/pkg/exporters"
 	"github.com/opcoder0/fanotify"
 )
 

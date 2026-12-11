@@ -1,8 +1,8 @@
 package ruleadapters
 
 import (
-	"github.com/kubescape/node-agent/pkg/rulemanager/ruleadapters/adapters"
-	"github.com/kubescape/node-agent/pkg/utils"
+	"github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/ruleadapters/adapters"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
 )
 
 type EventRuleAdapterFactory struct {

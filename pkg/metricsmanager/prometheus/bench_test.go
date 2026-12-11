@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kubescape/node-agent/pkg/utils"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
 )
 
 // benchPM is a singleton for benchmarks: promauto registers with the global
