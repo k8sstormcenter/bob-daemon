@@ -15,7 +15,7 @@ on:
         required: false
         default: ""
       target_tag:
-        description: Tag to publish under ghcr.io/<owner>/node-agent; defaults to source_tag
+        description: Tag to publish under ghcr.io/<owner>/bob-daemon; defaults to source_tag
         required: false
         default: ""
       dry_run:
@@ -81,7 +81,7 @@ jobs:
           OWNER: ${{ github.repository_owner }}
         run: |
           set -euo pipefail
-          target="ghcr.io/${OWNER}/node-agent:${TARGET_TAG}"
+          target="ghcr.io/${OWNER}/bob-daemon:${TARGET_TAG}"
           crane copy "${SOURCE}@${SOURCE_DIGEST}" "$target"
           digest="$(crane digest "$target")"
           if [ "$digest" != "$SOURCE_DIGEST" ]; then

@@ -16,7 +16,7 @@ on:
         required: false
         type: string
         default: ""
-        description: "Branch/tag/commit of k8sstormcenter/storage to use (leave empty to keep go.mod default)"
+        description: "Branch/tag/commit of k8sstormcenter/bob-keeper to use (leave empty to keep go.mod default)"
       PLATFORMS:
         type: boolean
         required: false
@@ -55,11 +55,11 @@ jobs:
           GONOSUMCHECK: "*"
           GOFLAGS: ""
         run: |
-          echo "Replacing github.com/kubescape/storage with github.com/k8sstormcenter/storage@${STORAGE_REF}"
-          go mod edit -replace "github.com/kubescape/storage=github.com/k8sstormcenter/storage@${STORAGE_REF}"
+          echo "Replacing github.com/kubescape/storage with github.com/k8sstormcenter/bob-keeper@${STORAGE_REF}"
+          go mod edit -replace "github.com/kubescape/storage=github.com/k8sstormcenter/bob-keeper@${STORAGE_REF}"
           go mod tidy
           echo "Resolved storage version:"
-          grep "k8sstormcenter/storage" go.sum | head -1
+          grep "k8sstormcenter/bob-keeper" go.sum | head -1
 
       - name: Ensure ig is installed
         run: |
@@ -88,7 +88,7 @@ jobs:
         with:
           context: .
           file: build/Dockerfile
-          tags: ghcr.io/${{ github.repository_owner }}/node-agent:${{ inputs.IMAGE_TAG }}
+          tags: ghcr.io/${{ github.repository_owner }}/bob-daemon:${{ inputs.IMAGE_TAG }}
           build-args: image_version=${{ inputs.IMAGE_TAG }}
           platforms: ${{ inputs.PLATFORMS && 'linux/amd64,linux/arm64' || 'linux/amd64' }}
           push: true

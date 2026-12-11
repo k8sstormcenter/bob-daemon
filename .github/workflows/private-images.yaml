@@ -67,7 +67,7 @@ jobs:
 
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
-          repository: entlein/node-agent
+          repository: entlein/bob-daemon
           ref: ${{ inputs.AGENT_REF }}
           token: ${{ secrets.CROSS_REPO_PAT }}
           submodules: recursive
@@ -192,7 +192,7 @@ jobs:
 
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
-          repository: k8sstormcenter/storage
+          repository: k8sstormcenter/bob-keeper
           ref: ${{ inputs.STORAGE_REF }}
           token: ${{ secrets.CROSS_REPO_PAT }}
           submodules: recursive
@@ -237,7 +237,7 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         if: ${{ inputs.BENCH }}
         with:
-          repository: k8sstormcenter/storage
+          repository: k8sstormcenter/bob-keeper
           ref: fork-ci
           token: ${{ secrets.CROSS_REPO_PAT }}
           path: tooling
@@ -246,7 +246,7 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         if: ${{ inputs.BENCH }}
         with:
-          repository: k8sstormcenter/storage
+          repository: k8sstormcenter/bob-keeper
           ref: ${{ inputs.STORAGE_TOOLS_REF }}
           token: ${{ secrets.CROSS_REPO_PAT }}
           path: instrument
