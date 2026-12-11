@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       chart_version:
-        description: "kubescape-operator chart version to test (e.g. 1.41.0-duckling16)"
+        description: "bob-daemon chart version to test (e.g. 1.41.0-duckling16)"
         required: true
         type: string
       chart_repo:
@@ -59,6 +59,7 @@ jobs:
       node_agent_image: ${{ steps.chart.outputs.node_agent_image }}
       storage_image: ${{ steps.chart.outputs.storage_image }}
       node_agent_digest: ${{ steps.chart.outputs.node_agent_digest }}
+      chart_name: ${{ steps.chart.outputs.chart_name }}
       storage_digest: ${{ steps.chart.outputs.storage_digest }}
       library_version: ${{ steps.lib.outputs.library_version }}
       ct_image_b64: ${{ steps.ct.outputs.ct_image_b64 }}
@@ -77,12 +78,15 @@ jobs:
             helm repo add release "${{ inputs.chart_repo }}" --force-update && helm repo update && break
             echo "helm repo add failed (attempt $i), retrying"; sleep 15
           done
-          helm pull release/kubescape-operator --version "${{ inputs.chart_version }}" --untar --untardir /tmp/chart
-          grep -E '^(version|appVersion):' /tmp/chart/kubescape-operator/Chart.yaml
-          NA=$(helm show values /tmp/chart/kubescape-operator | yq '.nodeAgent.image.repository + ":" + .nodeAgent.image.tag')
-          ST=$(helm show values /tmp/chart/kubescape-operator | yq '.storage.image.repository + ":" + .storage.image.tag')
-          NAD=$(helm show values /tmp/chart/kubescape-operator | yq -r '.nodeAgent.image.digest // ""')
-          STD=$(helm show values /tmp/chart/kubescape-operator | yq -r '.storage.image.digest // ""')
+          name=bob-daemon
+          helm show chart "release/$name" --version "${{ inputs.chart_version }}" > /dev/null 2>&1 || name=kubescape-operator
+          echo "chart_name=$name" >> "$GITHUB_OUTPUT"
+          helm pull "release/$name" --version "${{ inputs.chart_version }}" --untar --untardir /tmp/chart
+          grep -E '^(version|appVersion):' "/tmp/chart/$name/Chart.yaml"
+          NA=$(helm show values "/tmp/chart/$name" | yq '.nodeAgent.image.repository + ":" + .nodeAgent.image.tag')
+          ST=$(helm show values "/tmp/chart/$name" | yq '.storage.image.repository + ":" + .storage.image.tag')
+          NAD=$(helm show values "/tmp/chart/$name" | yq -r '.nodeAgent.image.digest // ""')
+          STD=$(helm show values "/tmp/chart/$name" | yq -r '.storage.image.digest // ""')
           echo "node_agent_image=$NA" >> "$GITHUB_OUTPUT"
           echo "storage_image=$ST" >> "$GITHUB_OUTPUT"
           echo "node_agent_digest=$NAD" >> "$GITHUB_OUTPUT"
@@ -308,7 +312,7 @@ jobs:
             helm repo add release "${{ inputs.chart_repo }}" --force-update && helm repo update && break
             echo "helm repo add failed (attempt $i), retrying"; sleep 15
           done
-          helm upgrade --install kubescape release/kubescape-operator --version "${{ inputs.chart_version }}" \
+          helm upgrade --install kubescape "release/${{ needs.resolve.outputs.chart_name }}" --version "${{ inputs.chart_version }}" \
             -n kubescape --create-namespace --wait --timeout 10m \
             --set clusterName="$(kubectl config current-context)" \
             --set imagePullSecrets=duckling-pull \
@@ -466,11 +470,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.CROSS_REPO_PAT }}
           CHART: ${{ inputs.chart_version }}
+          CHART_NAME: ${{ needs.resolve.outputs.chart_name }}
           NAD: ${{ needs.resolve.outputs.node_agent_digest }}
           STD: ${{ needs.resolve.outputs.storage_digest }}
         run: |
           set -euo pipefail
-          tag="kubescape-operator-${CHART}"
+          tag="${CHART_NAME}-${CHART}"
           gh release view "$tag" --repo k8sstormcenter/helm-charts --json tagName > /dev/null
           current=$(gh api repos/k8sstormcenter/helm-charts/releases/latest --jq .tag_name 2>/dev/null || true)
           n_new=${CHART##*duckling}
@@ -494,6 +499,6 @@ jobs:
           {
             echo "## Promoted"
             echo
-            echo "\`${CHART}\` is the latest kubescape-operator release (was \`${current:-none}\`); chart-promoted sent to:${notified:- none}"
+            echo "\`${CHART}\` is the latest ${CHART_NAME} release (was \`${current:-none}\`); chart-promoted sent to:${notified:- none}"
           } >> "$GITHUB_STEP_SUMMARY"
 
