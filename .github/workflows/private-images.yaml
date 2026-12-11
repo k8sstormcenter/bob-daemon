@@ -1,5 +1,5 @@
 name: Private images
-run-name: private images ${{ inputs.IMAGE_TAG || inputs.STORAGE_TAG || inputs.PIN || 'registration' }}
+run-name: private images ${{ inputs.IMAGE_TAG || inputs.KEEPER_TAG || inputs.PIN || 'registration' }}
 
 on:
   push:
@@ -15,12 +15,12 @@ on:
         description: "Agent image tag"
         required: false
         default: ""
-      STORAGE_REF:
-        description: "Storage commit, branch or tag to build; empty skips storage"
+      KEEPER_REF:
+        description: "Keeper commit, branch or tag to build; empty skips the keeper"
         required: false
         default: ""
-      STORAGE_TAG:
-        description: "Storage image tag, pushed as storage-<tag>"
+      KEEPER_TAG:
+        description: "Keeper image tag, pushed as given, e.g. m3-<commit>"
         required: false
         default: ""
       BOB_REF:
@@ -36,8 +36,8 @@ on:
         type: boolean
         required: false
         default: false
-      STORAGE_TOOLS_REF:
-        description: "Storage revision whose load-test harness the storage benchmark image carries"
+      KEEPER_TOOLS_REF:
+        description: "Keeper revision whose load-test harness the keeper benchmark image carries"
         required: false
         default: m3/integration
 
@@ -175,25 +175,28 @@ jobs:
             [ -z "$BENCHD" ] || echo "bench duckling:nodeagent-${PIN}-bench@${BENCHD}"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
-  storage:
-    if: github.event_name == 'workflow_dispatch' && inputs.STORAGE_REF != ''
+  keeper:
+    if: github.event_name == 'workflow_dispatch' && inputs.KEEPER_REF != ''
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - name: Check the inputs
         env:
-          TAG: ${{ inputs.STORAGE_TAG }}
+          TAG: ${{ inputs.KEEPER_TAG }}
+          AGENT_TAG: ${{ inputs.IMAGE_TAG }}
           PIN: ${{ inputs.PIN }}
           BENCH: ${{ inputs.BENCH }}
         run: |
-          [ -n "$TAG" ] || { echo "STORAGE_TAG is required with STORAGE_REF"; exit 1; }
+          [ -n "$TAG" ] || { echo "KEEPER_TAG is required with KEEPER_REF"; exit 1; }
+          [[ "$TAG" != storage-* ]] || { echo "KEEPER_TAG takes no storage- prefix"; exit 1; }
+          [ "$TAG" != "$AGENT_TAG" ] || { echo "KEEPER_TAG must differ from IMAGE_TAG"; exit 1; }
           [ -z "$PIN" ] || [[ "$PIN" =~ ^duckling[0-9]+$ ]] || { echo "PIN must look like duckling163"; exit 1; }
           [ "$BENCH" != "true" ] || [ -n "$PIN" ] || { echo "BENCH needs PIN"; exit 1; }
 
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           repository: k8sstormcenter/bob-keeper
-          ref: ${{ inputs.STORAGE_REF }}
+          ref: ${{ inputs.KEEPER_REF }}
           token: ${{ secrets.CROSS_REPO_PAT }}
           submodules: recursive
           path: src
@@ -213,15 +216,15 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_PUSH_PAT || secrets.DOCKERHUB_PAT }}
 
-      - name: Storage image
-        id: storage
+      - name: Keeper image
+        id: keeper
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8
         with:
           context: src
           file: src/build/Dockerfile
-          tags: docker.io/entlein/duckling:storage-${{ inputs.STORAGE_TAG }}
+          tags: docker.io/entlein/duckling:${{ inputs.KEEPER_TAG }}
           build-args: |
-            image_version=${{ inputs.STORAGE_TAG }}
+            image_version=${{ inputs.KEEPER_TAG }}
             client=test
             BUILD_REVISION=${{ steps.source.outputs.sha }}
             SBOB_LIBRARY_VERSION=${{ steps.source.outputs.sbob }}
@@ -247,7 +250,7 @@ jobs:
         if: ${{ inputs.BENCH }}
         with:
           repository: k8sstormcenter/bob-keeper
-          ref: ${{ inputs.STORAGE_TOOLS_REF }}
+          ref: ${{ inputs.KEEPER_TOOLS_REF }}
           token: ${{ secrets.CROSS_REPO_PAT }}
           path: instrument
           persist-credentials: false
@@ -267,7 +270,7 @@ jobs:
           build-contexts: |
             tools=tooling/bench
             instrument=instrument
-          tags: docker.io/entlein/duckling:storage-${{ inputs.PIN }}-bench
+          tags: docker.io/entlein/duckling:keeper-${{ inputs.PIN }}-bench
           build-args: |
             BUILD_REVISION=${{ steps.source.outputs.sha }}
             INSTRUMENT_REVISION=${{ steps.instrument.outputs.sha }}
@@ -282,18 +285,18 @@ jobs:
 
       - name: Images
         env:
-          TAG: ${{ inputs.STORAGE_TAG }}
+          TAG: ${{ inputs.KEEPER_TAG }}
           PIN: ${{ inputs.PIN }}
           SHA: ${{ steps.source.outputs.sha }}
           SBOB: ${{ steps.source.outputs.sbob }}
-          IMG: ${{ steps.storage.outputs.digest }}
+          IMG: ${{ steps.keeper.outputs.digest }}
           BENCHD: ${{ steps.bench.outputs.digest }}
           INSTR: ${{ steps.instrument.outputs.sha }}
         run: |
           {
             echo "source $SHA sbob-go $SBOB"
-            echo "storage duckling:storage-${TAG}@${IMG}"
-            [ -z "$BENCHD" ] || echo "bench duckling:storage-${PIN}-bench@${BENCHD} instrument ${INSTR}"
+            echo "keeper duckling:${TAG}@${IMG}"
+            [ -z "$BENCHD" ] || echo "bench duckling:keeper-${PIN}-bench@${BENCHD} instrument ${INSTR}"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
   bobctl:
