@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/google/cel-go/common/types"
-	"github.com/kubescape/node-agent/pkg/objectcache"
+	"github.com/k8sstormcenter/bob-daemon/pkg/objectcache"
 )
 
 // BenchmarkWasPathOpenedWithSuffix_AllMode exercises the pass-through

@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
+	"github.com/k8sstormcenter/bob-daemon/mocks"
+	"github.com/k8sstormcenter/bob-daemon/pkg/watcher"
 	"github.com/kubescape/k8s-interface/k8sinterface"
-	"github.com/kubescape/node-agent/mocks"
-	"github.com/kubescape/node-agent/pkg/watcher"
 	"github.com/stretchr/testify/assert"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"

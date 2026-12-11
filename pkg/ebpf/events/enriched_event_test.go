@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/armosec/armoapi-go/armotypes"
-	"github.com/kubescape/node-agent/pkg/utils"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
 	"github.com/stretchr/testify/assert"
 )
 

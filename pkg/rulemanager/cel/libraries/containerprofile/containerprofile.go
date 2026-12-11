@@ -7,11 +7,11 @@ import (
 	"github.com/google/cel-go/checker"
 	"github.com/google/cel-go/common/types"
 	"github.com/google/cel-go/common/types/ref"
-	"github.com/kubescape/node-agent/pkg/config"
-	"github.com/kubescape/node-agent/pkg/metricsmanager"
-	"github.com/kubescape/node-agent/pkg/objectcache"
-	"github.com/kubescape/node-agent/pkg/rulemanager/cel/libraries"
-	"github.com/kubescape/node-agent/pkg/rulemanager/cel/libraries/cache"
+	"github.com/k8sstormcenter/bob-daemon/pkg/config"
+	"github.com/k8sstormcenter/bob-daemon/pkg/metricsmanager"
+	"github.com/k8sstormcenter/bob-daemon/pkg/objectcache"
+	"github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/cel/libraries"
+	"github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/cel/libraries/cache"
 )
 
 func New(objectCache objectcache.ObjectCache, config config.Config, mm ...metricsmanager.MetricsManager) libraries.Library {

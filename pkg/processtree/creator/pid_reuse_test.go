@@ -6,9 +6,9 @@ import (
 
 	"github.com/armosec/armoapi-go/armotypes"
 	"github.com/goradd/maps"
-	"github.com/kubescape/node-agent/pkg/config"
-	processtreecreatorconfig "github.com/kubescape/node-agent/pkg/processtree/config"
-	"github.com/kubescape/node-agent/pkg/processtree/conversion"
+	"github.com/k8sstormcenter/bob-daemon/pkg/config"
+	processtreecreatorconfig "github.com/k8sstormcenter/bob-daemon/pkg/processtree/config"
+	"github.com/k8sstormcenter/bob-daemon/pkg/processtree/conversion"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

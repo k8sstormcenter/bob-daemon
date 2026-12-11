@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/cel-go/common/types"
 	"github.com/google/cel-go/common/types/ref"
-	"github.com/kubescape/node-agent/pkg/objectcache"
+	"github.com/k8sstormcenter/bob-daemon/pkg/objectcache"
 	"github.com/kubescape/storage/pkg/registry/file/dynamicpathdetector"
 )
 

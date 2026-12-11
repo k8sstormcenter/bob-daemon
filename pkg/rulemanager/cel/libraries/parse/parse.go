@@ -3,7 +3,7 @@ package parse
 import (
 	"github.com/google/cel-go/common/types"
 	"github.com/google/cel-go/common/types/ref"
-	"github.com/kubescape/node-agent/pkg/rulemanager/cel/libraries/celparse"
+	"github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/cel/libraries/celparse"
 )
 
 func (l *parseLibrary) getExecPath(args ref.Val, comm ref.Val) ref.Val {

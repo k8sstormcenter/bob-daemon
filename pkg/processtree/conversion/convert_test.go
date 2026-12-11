@@ -5,8 +5,8 @@ import (
 	"time"
 
 	"github.com/inspektor-gadget/inspektor-gadget/pkg/types"
-	"github.com/kubescape/node-agent/pkg/ebpf/events"
-	"github.com/kubescape/node-agent/pkg/utils"
+	"github.com/k8sstormcenter/bob-daemon/pkg/ebpf/events"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

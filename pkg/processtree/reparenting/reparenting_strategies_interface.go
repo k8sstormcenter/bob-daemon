@@ -3,7 +3,7 @@ package reparenting
 import (
 	"github.com/armosec/armoapi-go/armotypes"
 	"github.com/goradd/maps"
-	containerprocesstree "github.com/kubescape/node-agent/pkg/processtree/container"
+	containerprocesstree "github.com/k8sstormcenter/bob-daemon/pkg/processtree/container"
 )
 
 type ReparentingStrategy interface {

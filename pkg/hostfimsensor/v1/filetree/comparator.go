@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
+	fimtypes "github.com/k8sstormcenter/bob-daemon/pkg/hostfimsensor"
 	"github.com/kubescape/go-logger"
 	"github.com/kubescape/go-logger/helpers"
-	fimtypes "github.com/kubescape/node-agent/pkg/hostfimsensor"
 )
 
 const (

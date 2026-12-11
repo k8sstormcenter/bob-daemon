@@ -1,7 +1,7 @@
 package objectcache
 
 import (
-	"github.com/kubescape/node-agent/pkg/objectcache/callstackcache"
+	"github.com/k8sstormcenter/bob-daemon/pkg/objectcache/callstackcache"
 	"github.com/kubescape/storage/pkg/apis/softwarecomposition/v1beta1"
 )
 

@@ -5,10 +5,10 @@ import (
 	"time"
 
 	"github.com/cenkalti/backoff/v4"
+	"github.com/k8sstormcenter/bob-daemon/pkg/seccompmanager"
+	"github.com/k8sstormcenter/bob-daemon/pkg/storage"
 	"github.com/kubescape/go-logger"
 	"github.com/kubescape/go-logger/helpers"
-	"github.com/kubescape/node-agent/pkg/seccompmanager"
-	"github.com/kubescape/node-agent/pkg/storage"
 	v1beta1api "github.com/kubescape/storage/pkg/apis/softwarecomposition/v1beta1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/watch"

@@ -9,9 +9,9 @@ import (
 	"net/http"
 
 	"github.com/armosec/armoapi-go/scanfailure"
+	"github.com/k8sstormcenter/bob-daemon/pkg/sbommanager"
 	"github.com/kubescape/go-logger"
 	"github.com/kubescape/go-logger/helpers"
-	"github.com/kubescape/node-agent/pkg/sbommanager"
 )
 
 var _ sbommanager.SbomFailureReporter = (*HTTPSbomFailureReporter)(nil)

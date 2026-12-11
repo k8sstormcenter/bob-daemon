@@ -4,9 +4,9 @@ import (
 	"strconv"
 	"strings"
 
-	typesv1 "github.com/kubescape/node-agent/pkg/rulebindingmanager/types/v1"
-	"github.com/kubescape/node-agent/pkg/utils"
-	"github.com/kubescape/node-agent/pkg/watcher"
+	typesv1 "github.com/k8sstormcenter/bob-daemon/pkg/rulebindingmanager/types/v1"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
+	"github.com/k8sstormcenter/bob-daemon/pkg/watcher"
 
 	k8sruntime "k8s.io/apimachinery/pkg/runtime"
 

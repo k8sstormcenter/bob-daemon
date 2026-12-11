@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kubescape/node-agent/pkg/ebpf/events"
-	"github.com/kubescape/node-agent/pkg/utils"
+	"github.com/k8sstormcenter/bob-daemon/pkg/ebpf/events"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
 )
 
 func ConvertEvent(eventType utils.EventType, event utils.K8sEvent) (ProcessEvent, error) {

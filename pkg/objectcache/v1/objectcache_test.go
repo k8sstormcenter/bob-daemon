@@ -3,7 +3,7 @@ package objectcache
 import (
 	"testing"
 
-	"github.com/kubescape/node-agent/pkg/objectcache"
+	"github.com/k8sstormcenter/bob-daemon/pkg/objectcache"
 
 	"github.com/stretchr/testify/assert"
 )

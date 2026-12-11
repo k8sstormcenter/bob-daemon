@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/google/cel-go/cel"
-	"github.com/kubescape/node-agent/pkg/config"
-	objectcachev1 "github.com/kubescape/node-agent/pkg/objectcache/v1"
+	"github.com/k8sstormcenter/bob-daemon/pkg/config"
+	objectcachev1 "github.com/k8sstormcenter/bob-daemon/pkg/objectcache/v1"
 	"github.com/stretchr/testify/assert"
 )
 

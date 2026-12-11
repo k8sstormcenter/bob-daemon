@@ -11,7 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/armosec/armoapi-go/armotypes"
-	"github.com/kubescape/node-agent/pkg/processtree"
+	"github.com/k8sstormcenter/bob-daemon/pkg/processtree"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

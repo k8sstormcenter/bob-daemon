@@ -6,7 +6,7 @@ import (
 	"errors"
 
 	containercollection "github.com/inspektor-gadget/inspektor-gadget/pkg/container-collection"
-	"github.com/kubescape/node-agent/pkg/objectcache/callstackcache"
+	"github.com/k8sstormcenter/bob-daemon/pkg/objectcache/callstackcache"
 )
 
 // ContainerProfileCache is the interface satisfied by ContainerProfileCacheImpl

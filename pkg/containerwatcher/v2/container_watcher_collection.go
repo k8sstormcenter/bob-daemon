@@ -12,10 +12,10 @@ import (
 	"github.com/inspektor-gadget/inspektor-gadget/pkg/params"
 	eventtypes "github.com/inspektor-gadget/inspektor-gadget/pkg/types"
 	"github.com/inspektor-gadget/inspektor-gadget/pkg/utils/host"
+	"github.com/k8sstormcenter/bob-daemon/pkg/rulebindingmanager"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
 	"github.com/kubescape/go-logger"
 	"github.com/kubescape/go-logger/helpers"
-	"github.com/kubescape/node-agent/pkg/rulebindingmanager"
-	"github.com/kubescape/node-agent/pkg/utils"
 )
 
 // StartContainerCollection starts the container collection

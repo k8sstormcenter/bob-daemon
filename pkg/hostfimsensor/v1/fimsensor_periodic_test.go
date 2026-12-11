@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
+	hostfimsensor "github.com/k8sstormcenter/bob-daemon/pkg/hostfimsensor"
 	"github.com/kubescape/go-logger"
-	hostfimsensor "github.com/kubescape/node-agent/pkg/hostfimsensor"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

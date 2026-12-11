@@ -9,9 +9,9 @@ import (
 	"time"
 
 	containercollection "github.com/inspektor-gadget/inspektor-gadget/pkg/container-collection"
-	"github.com/kubescape/node-agent/pkg/config"
-	"github.com/kubescape/node-agent/pkg/objectcache"
-	cpc "github.com/kubescape/node-agent/pkg/objectcache/containerprofilecache"
+	"github.com/k8sstormcenter/bob-daemon/pkg/config"
+	"github.com/k8sstormcenter/bob-daemon/pkg/objectcache"
+	cpc "github.com/k8sstormcenter/bob-daemon/pkg/objectcache/containerprofilecache"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	corev1 "k8s.io/api/core/v1"

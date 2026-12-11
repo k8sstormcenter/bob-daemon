@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	containercollection "github.com/inspektor-gadget/inspektor-gadget/pkg/container-collection"
-	"github.com/kubescape/node-agent/pkg/contextdetection"
+	"github.com/k8sstormcenter/bob-daemon/pkg/contextdetection"
 )
 
 type K8sContextInfo struct {

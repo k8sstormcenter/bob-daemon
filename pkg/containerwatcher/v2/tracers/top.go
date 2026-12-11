@@ -6,9 +6,9 @@ import (
 
 	containercollection "github.com/inspektor-gadget/inspektor-gadget/pkg/container-collection"
 	tracercollection "github.com/inspektor-gadget/inspektor-gadget/pkg/tracer-collection"
-	"github.com/kubescape/node-agent/pkg/config"
-	"github.com/kubescape/node-agent/pkg/containerwatcher"
-	"github.com/kubescape/node-agent/pkg/utils"
+	"github.com/k8sstormcenter/bob-daemon/pkg/config"
+	"github.com/k8sstormcenter/bob-daemon/pkg/containerwatcher"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
 )
 
 const (

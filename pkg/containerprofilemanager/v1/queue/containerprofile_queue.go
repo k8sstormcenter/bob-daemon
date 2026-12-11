@@ -12,10 +12,10 @@ import (
 	"time"
 
 	"github.com/joncrlsn/dque"
+	"github.com/k8sstormcenter/bob-daemon/pkg/metricsmanager"
+	"github.com/k8sstormcenter/bob-daemon/pkg/storage"
 	"github.com/kubescape/go-logger"
 	"github.com/kubescape/go-logger/helpers"
-	"github.com/kubescape/node-agent/pkg/metricsmanager"
-	"github.com/kubescape/node-agent/pkg/storage"
 	"github.com/kubescape/storage/pkg/apis/softwarecomposition/v1beta1"
 )
 

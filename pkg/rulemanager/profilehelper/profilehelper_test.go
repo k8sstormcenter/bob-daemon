@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	"github.com/goradd/maps"
-	"github.com/kubescape/node-agent/pkg/objectcache"
-	objectcachev1 "github.com/kubescape/node-agent/pkg/objectcache/v1"
+	"github.com/k8sstormcenter/bob-daemon/pkg/objectcache"
+	objectcachev1 "github.com/k8sstormcenter/bob-daemon/pkg/objectcache/v1"
 	"github.com/kubescape/storage/pkg/apis/softwarecomposition/v1beta1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

@@ -286,7 +286,7 @@ const file_scanner_proto_rawDesc = "" +
 	"\vSBOMScanner\x12S\n" +
 	"\n" +
 	"CreateSBOM\x12!.sbomscanner.v1.CreateSBOMRequest\x1a\".sbomscanner.v1.CreateSBOMResponse\x12G\n" +
-	"\x06Health\x12\x1d.sbomscanner.v1.HealthRequest\x1a\x1e.sbomscanner.v1.HealthResponseB:Z8github.com/kubescape/node-agent/pkg/sbomscanner/v1/protob\x06proto3"
+	"\x06Health\x12\x1d.sbomscanner.v1.HealthRequest\x1a\x1e.sbomscanner.v1.HealthResponseB?Z=github.com/k8sstormcenter/bob-daemon/pkg/sbomscanner/v1/protob\x06proto3"
 
 var (
 	file_scanner_proto_rawDescOnce sync.Once

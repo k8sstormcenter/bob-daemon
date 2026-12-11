@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/kubescape/node-agent/pkg/rulemanager/types"
+	"github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/types"
 
 	"github.com/armosec/armoapi-go/armotypes"
 	"github.com/stretchr/testify/assert"

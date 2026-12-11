@@ -1,9 +1,9 @@
 package rulecreator
 
 import (
-	"github.com/kubescape/node-agent/pkg/contextdetection"
-	typesv1 "github.com/kubescape/node-agent/pkg/rulemanager/types/v1"
-	"github.com/kubescape/node-agent/pkg/utils"
+	"github.com/k8sstormcenter/bob-daemon/pkg/contextdetection"
+	typesv1 "github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/types/v1"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
 )
 
 var _ RuleCreator = (*RuleCreatorMock)(nil)

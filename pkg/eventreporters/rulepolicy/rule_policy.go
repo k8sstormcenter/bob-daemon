@@ -1,9 +1,9 @@
 package rulepolicy
 
 import (
-	"github.com/kubescape/node-agent/pkg/containerprofilemanager"
-	"github.com/kubescape/node-agent/pkg/rulemanager"
-	"github.com/kubescape/node-agent/pkg/utils"
+	"github.com/k8sstormcenter/bob-daemon/pkg/containerprofilemanager"
+	"github.com/k8sstormcenter/bob-daemon/pkg/rulemanager"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
 )
 
 type RulePolicyReporter struct {

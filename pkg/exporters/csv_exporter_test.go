@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	mmtypes "github.com/kubescape/node-agent/pkg/malwaremanager/v1/types"
-	"github.com/kubescape/node-agent/pkg/rulemanager/types"
-	"github.com/kubescape/node-agent/pkg/utils"
+	mmtypes "github.com/k8sstormcenter/bob-daemon/pkg/malwaremanager/v1/types"
+	"github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/types"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
 
 	"github.com/armosec/armoapi-go/armotypes"
 )

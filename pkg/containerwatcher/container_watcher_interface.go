@@ -10,8 +10,8 @@ import (
 	"github.com/inspektor-gadget/inspektor-gadget/pkg/operators/socketenricher"
 	"github.com/inspektor-gadget/inspektor-gadget/pkg/runtime"
 	tracercollection "github.com/inspektor-gadget/inspektor-gadget/pkg/tracer-collection"
-	"github.com/kubescape/node-agent/pkg/ebpf/events"
-	"github.com/kubescape/node-agent/pkg/utils"
+	"github.com/k8sstormcenter/bob-daemon/pkg/ebpf/events"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
 	orasoci "oras.land/oras-go/v2/content/oci"
 )
 

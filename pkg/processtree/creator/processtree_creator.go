@@ -7,12 +7,12 @@ import (
 
 	"github.com/armosec/armoapi-go/armotypes"
 	"github.com/goradd/maps"
+	"github.com/k8sstormcenter/bob-daemon/pkg/config"
+	containerprocesstree "github.com/k8sstormcenter/bob-daemon/pkg/processtree/container"
+	"github.com/k8sstormcenter/bob-daemon/pkg/processtree/conversion"
+	"github.com/k8sstormcenter/bob-daemon/pkg/processtree/reparenting"
 	"github.com/kubescape/go-logger"
 	"github.com/kubescape/go-logger/helpers"
-	"github.com/kubescape/node-agent/pkg/config"
-	containerprocesstree "github.com/kubescape/node-agent/pkg/processtree/container"
-	"github.com/kubescape/node-agent/pkg/processtree/conversion"
-	"github.com/kubescape/node-agent/pkg/processtree/reparenting"
 )
 
 type processTreeCreatorImpl struct {

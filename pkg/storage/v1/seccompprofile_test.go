@@ -3,7 +3,7 @@ package storage
 import (
 	"testing"
 
-	"github.com/kubescape/node-agent/pkg/config"
+	"github.com/k8sstormcenter/bob-daemon/pkg/config"
 	"github.com/kubescape/storage/pkg/generated/clientset/versioned/fake"
 	"github.com/stretchr/testify/assert"
 )

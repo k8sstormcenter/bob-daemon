@@ -8,7 +8,7 @@ import (
 	"github.com/google/cel-go/common/types"
 	"github.com/google/cel-go/common/types/ref"
 	"github.com/hashicorp/golang-lru/v2/expirable"
-	"github.com/kubescape/node-agent/pkg/objectcache"
+	"github.com/k8sstormcenter/bob-daemon/pkg/objectcache"
 )
 
 // ProfileNotAvailableErr is a sentinel error message used to indicate that a profile

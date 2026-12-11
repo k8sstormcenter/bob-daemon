@@ -1,4 +1,4 @@
-module github.com/kubescape/node-agent
+module github.com/k8sstormcenter/bob-daemon
 
 go 1.25.8
 

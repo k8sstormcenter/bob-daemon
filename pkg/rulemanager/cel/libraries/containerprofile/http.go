@@ -6,11 +6,11 @@ import (
 
 	"github.com/google/cel-go/common/types"
 	"github.com/google/cel-go/common/types/ref"
+	"github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/cel/libraries/cache"
+	"github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/cel/libraries/celparse"
+	"github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/profilehelper"
 	"github.com/kubescape/go-logger"
 	"github.com/kubescape/go-logger/helpers"
-	"github.com/kubescape/node-agent/pkg/rulemanager/cel/libraries/cache"
-	"github.com/kubescape/node-agent/pkg/rulemanager/cel/libraries/celparse"
-	"github.com/kubescape/node-agent/pkg/rulemanager/profilehelper"
 	"github.com/kubescape/storage/pkg/registry/file/dynamicpathdetector"
 )
 

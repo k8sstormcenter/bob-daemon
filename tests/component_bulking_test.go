@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kubescape/node-agent/pkg/utils"
-	"github.com/kubescape/node-agent/tests/testutils"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
+	"github.com/k8sstormcenter/bob-daemon/tests/testutils"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

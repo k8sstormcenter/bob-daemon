@@ -5,9 +5,9 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/k8sstormcenter/bob-daemon/pkg/objectcache"
+	"github.com/k8sstormcenter/bob-daemon/pkg/objectcache/callstackcache"
 	helpersv1 "github.com/kubescape/k8s-interface/instanceidhandler/v1/helpers"
-	"github.com/kubescape/node-agent/pkg/objectcache"
-	"github.com/kubescape/node-agent/pkg/objectcache/callstackcache"
 	"github.com/kubescape/storage/pkg/apis/softwarecomposition/v1beta1"
 	"github.com/kubescape/storage/pkg/registry/file/dynamicpathdetector"
 )

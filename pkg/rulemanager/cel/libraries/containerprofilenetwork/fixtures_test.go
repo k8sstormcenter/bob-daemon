@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/google/cel-go/common/types"
-	"github.com/kubescape/node-agent/pkg/rulemanager/cel/libraries/cache"
+	"github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/cel/libraries/cache"
 	"github.com/kubescape/storage/pkg/apis/softwarecomposition/v1beta1"
 	"github.com/stretchr/testify/require"
 	"sigs.k8s.io/yaml"

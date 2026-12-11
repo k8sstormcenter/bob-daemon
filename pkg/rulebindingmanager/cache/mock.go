@@ -6,9 +6,9 @@ import (
 	mapset "github.com/deckarep/golang-set/v2"
 	"github.com/goradd/maps"
 	"github.com/hashicorp/golang-lru/v2/expirable"
+	"github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/rulecreator"
+	rulemanagertypesv1 "github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/types/v1"
 	"github.com/kubescape/k8s-interface/k8sinterface"
-	"github.com/kubescape/node-agent/pkg/rulemanager/rulecreator"
-	rulemanagertypesv1 "github.com/kubescape/node-agent/pkg/rulemanager/types/v1"
 )
 
 func NewCacheMock(nodeName string) *RBCache {

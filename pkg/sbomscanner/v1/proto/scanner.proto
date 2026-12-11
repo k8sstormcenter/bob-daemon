@@ -1,7 +1,7 @@
 syntax = "proto3";
 package sbomscanner.v1;
 
-option go_package = "github.com/kubescape/node-agent/pkg/sbomscanner/v1/proto";
+option go_package = "github.com/k8sstormcenter/bob-daemon/pkg/sbomscanner/v1/proto";
 
 service SBOMScanner {
   rpc CreateSBOM(CreateSBOMRequest) returns (CreateSBOMResponse);

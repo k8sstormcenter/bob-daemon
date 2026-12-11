@@ -3,8 +3,8 @@ package containerprofilecache
 import (
 	"testing"
 
-	"github.com/kubescape/node-agent/pkg/objectcache"
-	typesv1 "github.com/kubescape/node-agent/pkg/rulemanager/types/v1"
+	"github.com/k8sstormcenter/bob-daemon/pkg/objectcache"
+	typesv1 "github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/types/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

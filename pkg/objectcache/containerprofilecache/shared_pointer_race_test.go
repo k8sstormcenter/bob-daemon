@@ -24,9 +24,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kubescape/node-agent/pkg/config"
-	"github.com/kubescape/node-agent/pkg/objectcache"
-	cpc "github.com/kubescape/node-agent/pkg/objectcache/containerprofilecache"
+	"github.com/k8sstormcenter/bob-daemon/pkg/config"
+	"github.com/k8sstormcenter/bob-daemon/pkg/objectcache"
+	cpc "github.com/k8sstormcenter/bob-daemon/pkg/objectcache/containerprofilecache"
 	"github.com/kubescape/storage/pkg/apis/softwarecomposition/v1beta1"
 	"github.com/stretchr/testify/require"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"

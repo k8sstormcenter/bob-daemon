@@ -5,9 +5,9 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
 	logger "github.com/kubescape/go-logger"
 	"github.com/kubescape/go-logger/helpers"
-	"github.com/kubescape/node-agent/pkg/utils"
 )
 
 // Direction represents an HTTP traffic direction as a compact integer.

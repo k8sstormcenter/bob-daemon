@@ -5,10 +5,10 @@ import (
 	"os"
 
 	"github.com/armosec/armoapi-go/armotypes"
-	"github.com/kubescape/node-agent/pkg/hostfimsensor"
-	"github.com/kubescape/node-agent/pkg/malwaremanager"
-	"github.com/kubescape/node-agent/pkg/rulemanager/types"
-	"github.com/kubescape/node-agent/pkg/utils"
+	"github.com/k8sstormcenter/bob-daemon/pkg/hostfimsensor"
+	"github.com/k8sstormcenter/bob-daemon/pkg/malwaremanager"
+	"github.com/k8sstormcenter/bob-daemon/pkg/rulemanager/types"
+	"github.com/k8sstormcenter/bob-daemon/pkg/utils"
 
 	log "github.com/sirupsen/logrus"
 )

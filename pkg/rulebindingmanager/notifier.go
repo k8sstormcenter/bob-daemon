@@ -3,7 +3,7 @@ package rulebindingmanager
 import (
 	"context"
 
-	"github.com/kubescape/node-agent/pkg/k8sclient"
+	"github.com/k8sstormcenter/bob-daemon/pkg/k8sclient"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 

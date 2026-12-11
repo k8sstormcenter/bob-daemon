@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/kubescape/node-agent/pkg/containerwatcher"
+	"github.com/k8sstormcenter/bob-daemon/pkg/containerwatcher"
 	"github.com/stretchr/testify/assert"
 )
 

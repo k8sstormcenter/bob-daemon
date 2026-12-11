@@ -6,9 +6,9 @@ import (
 	"time"
 
 	"github.com/armosec/armoapi-go/armotypes"
+	"github.com/k8sstormcenter/bob-daemon/pkg/processtree/conversion"
 	"github.com/kubescape/go-logger"
 	"github.com/kubescape/go-logger/helpers"
-	"github.com/kubescape/node-agent/pkg/processtree/conversion"
 )
 
 type pendingExit struct {
