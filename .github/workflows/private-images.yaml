@@ -1,5 +1,5 @@
 name: Private images
-run-name: private images ${{ inputs.IMAGE_TAG || inputs.KEEPER_TAG || inputs.OPERATOR_TAG || inputs.PIN || 'registration' }}
+run-name: private images ${{ inputs.IMAGE_TAG || inputs.KEEPER_TAG || inputs.OPERATOR_TAG || inputs.MIRROR_TAG || inputs.PIN || 'registration' }}
 
 on:
   push:
@@ -48,11 +48,52 @@ on:
         description: "Operator image tag, pushed as given, e.g. operator-<commit>"
         required: false
         default: ""
+      MIRROR_SOURCE:
+        description: "Image to copy digest-identically, given as repository@sha256:<digest>; empty skips the mirror"
+        required: false
+        default: ""
+      MIRROR_TAG:
+        description: "Tag the copy is pushed under, e.g. kubectl-1.36.1"
+        required: false
+        default: ""
 
 permissions:
   contents: read
 
 jobs:
+  mirror:
+    if: github.event_name == 'workflow_dispatch' && inputs.MIRROR_SOURCE != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check the inputs
+        env:
+          SOURCE: ${{ inputs.MIRROR_SOURCE }}
+          TAG: ${{ inputs.MIRROR_TAG }}
+        run: |
+          [[ "$SOURCE" =~ @sha256:[0-9a-f]{64}$ ]] || { echo "MIRROR_SOURCE must pin a digest"; exit 1; }
+          [ -n "$TAG" ] || { echo "MIRROR_TAG is required"; exit 1; }
+          [[ "$TAG" != storage-* && "$TAG" != v0.1.0-* && "$TAG" != m3-* && "$TAG" != operator-* ]] || { echo "MIRROR_TAG must not look like a built image tag"; exit 1; }
+
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f
+
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
+        with:
+          registry: docker.io
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_PUSH_PAT || secrets.DOCKERHUB_PAT }}
+
+      - name: Copy
+        env:
+          SOURCE: ${{ inputs.MIRROR_SOURCE }}
+          TAG: ${{ inputs.MIRROR_TAG }}
+        run: |
+          docker buildx imagetools create --tag "docker.io/entlein/duckling:$TAG" "$SOURCE"
+          want="${SOURCE##*@}"
+          got=$(docker buildx imagetools inspect "docker.io/entlein/duckling:$TAG" --format '{{json .Manifest}}' | jq -r .digest)
+          [ "$got" = "$want" ] || { echo "copy digest $got differs from $want"; exit 1; }
+          echo "docker.io/entlein/duckling:$TAG@$got copied from $SOURCE" >> "$GITHUB_STEP_SUMMARY"
+
   operator:
     if: github.event_name == 'workflow_dispatch' && inputs.OPERATOR_REF != ''
     runs-on: ubuntu-latest
