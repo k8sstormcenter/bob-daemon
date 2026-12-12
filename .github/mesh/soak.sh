@@ -8,15 +8,15 @@ MESH2=${MESH2:-1}
 LEARN_MIN=${LEARN_MIN:-10}
 STEADY_MIN=${STEADY_MIN:-45}
 POLL_S=${POLL_S:-20}
-NS=${AGENT_NS:-kubescape}
+NS=${AGENT_NS:-bob}
 BIND=${BIND:-0}
 CHURN_MIN=${CHURN_MIN:-20}
 PERIOD=${PERIOD:-15}
 CAPACITY=${CAPACITY:-0}
 CAP_STEPS=${CAP_STEPS:-15,4,2,1,0.5,0.25,0.1}
 STEP_MIN=${STEP_MIN:-8}
-LABEL=kubescape.io/user-defined-profile
-CP=containerprofiles.spdx.softwarecomposition.kubescape.io
+LABEL=sbob/user-defined-profile
+CP=runtimeprofiles.profiles.sbob
 mkdir -p "$OUT"/{watch,metrics,final,logs}
 mark() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) MARK $*" | tee -a "$OUT/marks.log"; }
 now() { date -u +%Y-%m-%dT%H:%M:%S.%3NZ; }
@@ -39,9 +39,9 @@ bind_docs() {
     kubectl -n "$ns" get "$CP" -o json > "$OUT/bind/list-$ns.json" 2>> "$OUT/bind/errors.log"
     for w in $(kubectl -n "$ns" get deploy -o jsonpath='{.items[*].metadata.name}'); do
       for c in $(kubectl -n "$ns" get deploy "$w" -o jsonpath='{.spec.template.spec.containers[*].name}'); do
-        s=$(jq -r --arg w "$w" --arg c "$c" '[.items[] | select(.metadata.labels["kubescape.io/workload-name"] == $w and .metadata.labels["kubescape.io/workload-container-name"] == $c and ((.metadata.annotations // {})["kubescape.io/managed-by"] // "") != "User" and ((.metadata.annotations // {})["kubescape.io/report-series-id"] // "") == "" and (.metadata.name | test("-[0-9a-f]{32}$") | not))] | sort_by(.metadata.creationTimestamp) | last | .metadata.name // empty' "$OUT/bind/list-$ns.json")
+        s=$(jq -r --arg w "$w" --arg c "$c" '[.items[] | select(.metadata.labels["sbob/workload-name"] == $w and .metadata.labels["sbob/workload-container-name"] == $c and ((.metadata.annotations // {})["sbob/managed-by"] // "") != "User" and ((.metadata.annotations // {})["sbob/report-series-id"] // "") == "" and (.metadata.name | test("-[0-9a-f]{32}$") | not))] | sort_by(.metadata.creationTimestamp) | last | .metadata.name // empty' "$OUT/bind/list-$ns.json")
         if [ -z "$s" ]; then echo "$ns/$w/$c: no learned profile" >> "$OUT/bind/errors.log"; continue; fi
-        kubectl -n "$ns" get "$CP" "$s" -o json | jq --arg n "$w-$c" '{apiVersion, kind, metadata: {name: $n, namespace: .metadata.namespace, annotations: {"kubescape.io/managed-by": "User"}}, spec}' > "$OUT/bind/doc-$ns-$w-$c.json"
+        kubectl -n "$ns" get "$CP" "$s" -o json | jq --arg n "$w-$c" '{apiVersion, kind, subject, metadata: {name: $n, namespace: .metadata.namespace, labels: {"sbob/subject-type": .metadata.labels["sbob/subject-type"]}, annotations: {"sbob/managed-by": "User"}}, spec}' > "$OUT/bind/doc-$ns-$w-$c.json"
         kubectl create -f "$OUT/bind/doc-$ns-$w-$c.json" >> "$OUT/bind/create.log" 2>&1 || echo "$ns/$w/$c: create failed" >> "$OUT/bind/errors.log"
         printf '%s\t%s\t%s\t%s\t%s\n' "$ns" "$w" "$c" "$w-$c" "$s" >> "$OUT/bind/docs.tsv"
       done
@@ -103,7 +103,7 @@ if [ "$MESH2" = 1 ]; then
   cat "$OUT/gen2/expected-edges.tsv" >> "$OUT/expected-edges.tsv"
 fi
 
-resources=$( { kubectl api-resources --api-group=profiles.sbob -o name; kubectl api-resources --api-group=spdx.softwarecomposition.kubescape.io -o name; } 2>/dev/null | sort -u)
+resources=$(kubectl api-resources --api-group=profiles.sbob -o name 2>/dev/null | sort -u)
 echo "$resources" > "$OUT/resources.txt"
 
 for r in $resources; do
@@ -128,16 +128,16 @@ poll() {
 poll &
 pids+=($!)
 
-na_pod=$(kubectl -n "$NS" get pods -l app.kubernetes.io/component=node-agent -o name 2>/dev/null | head -1)
-[ -n "$na_pod" ] || na_pod=$(kubectl -n "$NS" get pods -o name | grep node-agent | head -1)
-st_pod=$(kubectl -n "$NS" get pods -o name | grep -E '/storage-' | head -1)
+na_pod=$(kubectl -n "$NS" get pods -l app.kubernetes.io/component=bob-daemon -o name 2>/dev/null | head -1)
+[ -n "$na_pod" ] || na_pod=$(kubectl -n "$NS" get pods -o name | grep bob-daemon | head -1)
+st_pod=$(kubectl -n "$NS" get pods -o name | grep -E '/bob-keeper-' | head -1)
 kubectl -n "$NS" port-forward "$na_pod" 18080:8080 > "$OUT/metrics/pf-agent.log" 2>&1 &
 pids+=($!)
 kubectl -n "$NS" port-forward "$st_pod" 18443:8443 > "$OUT/metrics/pf-storage.log" 2>&1 &
 pids+=($!)
-token=$(kubectl -n "$NS" create token node-agent --duration=6h 2>/dev/null || true)
-for na in $(kubectl -n "$NS" get pods -o name | grep '/node-agent-'); do
-  ( while true; do kubectl -n "$NS" logs -f "$na" -c node-agent --timestamps --since=5s 2>/dev/null | awk '/Event queue full/ { s = substr($1, 1, 19); e = "unknown"; if (match($0, /"eventType":"[^"]+"/)) e = substr($0, RSTART + 13, RLENGTH - 14); c[s " " e]++; if (s != last) { for (k in c) if (index(k, s) != 1) { print "DROPS " k " " c[k]; delete c[k] } last = s; fflush() } next } { print; fflush() } END { for (k in c) print "DROPS " k " " c[k] }' >> "$OUT/logs/stream-$(basename "$na").agentlog"; sleep 2; done ) &
+token=$(kubectl -n "$NS" create token bob-daemon --duration=6h 2>/dev/null || true)
+for na in $(kubectl -n "$NS" get pods -o name | grep '/bob-daemon-'); do
+  ( while true; do kubectl -n "$NS" logs -f "$na" -c bob-daemon --timestamps --since=5s 2>/dev/null | awk '/Event queue full/ { s = substr($1, 1, 19); e = "unknown"; if (match($0, /"eventType":"[^"]+"/)) e = substr($0, RSTART + 13, RLENGTH - 14); c[s " " e]++; if (s != last) { for (k in c) if (index(k, s) != 1) { print "DROPS " k " " c[k]; delete c[k] } last = s; fflush() } next } { print; fflush() } END { for (k in c) print "DROPS " k " " c[k] }' >> "$OUT/logs/stream-$(basename "$na").agentlog"; sleep 2; done ) &
   pids+=($!)
 done
 
@@ -150,8 +150,9 @@ scrape() {
       curl -sk -m 20 -H "Authorization: Bearer $token" https://localhost:18443/metrics | gzip > "$OUT/metrics/storage-$s.prom.gz"
     fi
     docker exec kind-control-plane crictl stats -o json 2>/dev/null | jq -c --arg t "$s" '{t:($t|tonumber), stats:[.stats[] | {name:.attributes.labels["io.kubernetes.container.name"], pod:.attributes.labels["io.kubernetes.pod.name"], ns:.attributes.labels["io.kubernetes.pod.namespace"], cpu_ns:(.cpu.usageCoreNanoSeconds.value // 0 | tonumber), mem_ws:(.memory.workingSetBytes.value // 0 | tonumber)}]}' >> "$OUT/stats.jsonl"
-    for c in node-agent apiserver; do
-      cid=$(docker exec kind-control-plane crictl ps -q --name "^$c\$" 2>/dev/null | head -1)
+    for pair in bob-daemon:node-agent bob-keeper:apiserver; do
+      c=${pair#*:}
+      cid=$(docker exec kind-control-plane crictl ps -q --name "^${pair%%:*}\$" 2>/dev/null | head -1)
       [ -n "$cid" ] || continue
       pid=$(docker exec kind-control-plane crictl inspect -o go-template --template '{{.info.pid}}' "$cid" 2>/dev/null)
       [ -n "$pid" ] || continue
@@ -215,8 +216,8 @@ capacity() {
     cap_inject "$tag"
     sleep 75
     mark "cap-$tag-end"
-    for na in $(kubectl -n "$NS" get pods -o name | grep '/node-agent-'); do
-      kubectl -n "$NS" logs "$na" -c node-agent --timestamps --since=$(( STEP_MIN + 1 ))m > "$OUT/logs/cap-$tag-$(basename "$na").agentlog" 2>/dev/null
+    for na in $(kubectl -n "$NS" get pods -o name | grep '/bob-daemon-'); do
+      kubectl -n "$NS" logs "$na" -c bob-daemon --timestamps --since=$(( STEP_MIN + 1 ))m > "$OUT/logs/cap-$tag-$(basename "$na").agentlog" 2>/dev/null
     done
   done
   mark steady-end
@@ -249,7 +250,7 @@ mark steady-start
 pprof_capture() {
   sleep $(( STEADY_MIN * 60 / 3 ))
   mkdir -p "$OUT/pprof"
-  for c in agent:node-agent:16060 storage:storage:16061; do
+  for c in agent:bob-daemon:16060 storage:bob-keeper:16061; do
     comp=${c%%:*}; rest=${c#*:}; sel=${rest%%:*}; port=${rest#*:}
     pod=$(kubectl -n "$NS" get pods -o name | grep -E "/$sel-" | head -1)
     [ -n "$pod" ] || continue
