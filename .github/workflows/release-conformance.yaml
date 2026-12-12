@@ -374,7 +374,11 @@ jobs:
           echo "RuntimeProfiles at the end of the test"
           kubectl get runtimeprofiles.profiles.sbob -A -o json 2>/dev/null | jq -r '.items[] | [.metadata.namespace, .metadata.name, .subject, (.metadata.annotations["sbob/status"] // ""), (.metadata.annotations["sbob/managed-by"] // "")] | @tsv' | tail -n 200
           echo "-----------------------------------------"
-          na=$(kubectl get pods -n bob -o name 2>/dev/null | grep bob-daemon)
+          echo "--- pods and events in namespace bob ---"
+          kubectl get pods -n bob -o wide 2>&1 | tail -n 40
+          kubectl get events -n bob --sort-by=.lastTimestamp 2>&1 | tail -n 60
+          echo "-----------------------------------------"
+          na=$(kubectl get pods -n bob -l app.kubernetes.io/component=bob-daemon -o name 2>/dev/null)
           if [ -n "$na" ]; then
             found=1
             echo "Node agent logs"
@@ -383,7 +387,7 @@ jobs:
             echo "no bob-daemon pod in namespace bob"
           fi
           echo "-----------------------------------------"
-          st=$(kubectl get pods -n bob -o name 2>/dev/null | grep bob-keeper)
+          st=$(kubectl get pods -n bob -l app.kubernetes.io/component=bob-keeper -o name 2>/dev/null)
           if [ -n "$st" ]; then
             found=1
             echo "Storage logs"
