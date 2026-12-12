@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       chart_version:
-        description: "kubescape-operator chart version (e.g. 1.41.0-duckling170)"
+        description: "bob-daemon chart version (e.g. 1.41.0-duckling170)"
         required: true
         type: string
       chart_repo:
@@ -124,7 +124,9 @@ jobs:
             helm repo add release "${{ inputs.chart_repo }}" --force-update && helm repo update && break
             echo "helm repo add failed (attempt $i), retrying"; sleep 15
           done
-          helm upgrade --install kubescape release/kubescape-operator --version "${{ inputs.chart_version }}" \
+          name=bob-daemon
+          helm show chart "release/$name" --version "${{ inputs.chart_version }}" > /dev/null 2>&1 || name=kubescape-operator
+          helm upgrade --install kubescape "release/$name" --version "${{ inputs.chart_version }}" \
             -n kubescape --create-namespace --wait --timeout 10m \
             --set clusterName="$(kubectl config current-context)" \
             --set imagePullSecrets=duckling-pull \
