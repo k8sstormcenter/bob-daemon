@@ -328,6 +328,7 @@ jobs:
             --set nodeAgent.config.hostProfileUpdatePeriod=30s
           kubectl -n bob rollout status ds/bob-daemon --timeout=600s
           kubectl -n bob rollout status deploy/bob-keeper --timeout=600s
+          kubectl -n bob rollout status deploy/bob-operator --timeout=300s
           kubectl -n bob get cm bob-daemon -o json | python3 -c '
           import sys,json
           o=json.load(sys.stdin); c=json.loads(o["data"]["config.json"])
