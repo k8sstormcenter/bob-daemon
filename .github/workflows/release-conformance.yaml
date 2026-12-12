@@ -372,8 +372,8 @@ jobs:
             tail -n 4000 /tmp/ct/na-follow.log
             echo "-----------------------------------------"
           fi
-          echo "ContainerProfiles at the end of the test"
-          kubectl get containerprofiles -A -o custom-columns=NS:.metadata.namespace,NAME:.metadata.name,STATUS:.metadata.annotations.kubescape\.io/status,MANAGED:.metadata.annotations.kubescape\.io/managed-by 2>/dev/null | tail -n 200
+          echo "RuntimeProfiles at the end of the test"
+          kubectl get runtimeprofiles.profiles.sbob -A -o json 2>/dev/null | jq -r '.items[] | [.metadata.namespace, .metadata.name, .subject, (.metadata.annotations["sbob/status"] // ""), (.metadata.annotations["sbob/managed-by"] // "")] | @tsv' | tail -n 200
           echo "-----------------------------------------"
           na=$(kubectl get pods -n kubescape -o name 2>/dev/null | grep node-agent)
           if [ -n "$na" ]; then
