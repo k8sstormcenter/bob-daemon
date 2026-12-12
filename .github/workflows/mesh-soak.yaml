@@ -124,10 +124,8 @@ jobs:
             helm repo add release "${{ inputs.chart_repo }}" --force-update && helm repo update && break
             echo "helm repo add failed (attempt $i), retrying"; sleep 15
           done
-          name=bob-daemon
-          helm show chart "release/$name" --version "${{ inputs.chart_version }}" > /dev/null 2>&1 || name=kubescape-operator
-          helm upgrade --install kubescape "release/$name" --version "${{ inputs.chart_version }}" \
-            -n kubescape --create-namespace --wait --timeout 10m \
+          helm upgrade --install bob-daemon release/bob-daemon --version "${{ inputs.chart_version }}" \
+            -n bob --create-namespace --wait --timeout 10m \
             --set clusterName="$(kubectl config current-context)" \
             --set imagePullSecrets=duckling-pull \
             --set imagePullSecret.server=docker.io \
@@ -136,9 +134,9 @@ jobs:
             --set alertCRD.installDefault=true \
             --set capabilities.runtimeDetection=enable \
             --set nodeAgent.config.stdoutExporter=true
-          kubectl -n kubescape rollout status ds/node-agent --timeout=600s
-          kubectl -n kubescape rollout status deploy/storage --timeout=600s
-          kubectl -n kubescape get cm node-agent -o json | QUEUE_SIZE="${{ inputs.queue_size }}" python3 -c '
+          kubectl -n bob rollout status ds/bob-daemon --timeout=600s
+          kubectl -n bob rollout status deploy/bob-keeper --timeout=600s
+          kubectl -n bob get cm bob-daemon -o json | QUEUE_SIZE="${{ inputs.queue_size }}" python3 -c '
           import sys,json,os
           o=json.load(sys.stdin); c=json.loads(o["data"]["config.json"])
           p=c.get("profileProjection") or {}; p["detailedMetricsEnabled"]=True; c["profileProjection"]=p
@@ -149,23 +147,23 @@ jobs:
           print(json.dumps(o))' | kubectl apply -f -
           : > /tmp/soak-config.txt
           if [ -n "${{ inputs.extra_rules }}" ]; then
-            kubectl -n kubescape get rules.rules.sbob default-rules -o json | jq --arg ids "${{ inputs.extra_rules }}" '($ids | split(",")) as $w | {apiVersion, kind, metadata: {name: "scan-drift-rules", namespace: .metadata.namespace}, spec: {rules: [.spec.rules[] | select(.id as $i | $w | index($i)) | .enabled = true]}}' > /tmp/extra-rules.json
+            kubectl -n bob get rules.rules.sbob default-rules -o json | jq --arg ids "${{ inputs.extra_rules }}" '($ids | split(",")) as $w | {apiVersion, kind, metadata: {name: "scan-drift-rules", namespace: .metadata.namespace}, spec: {rules: [.spec.rules[] | select(.id as $i | $w | index($i)) | .enabled = true]}}' > /tmp/extra-rules.json
             jq -r '[.spec.rules[].id] | join(",")' /tmp/extra-rules.json > /tmp/soak-config.txt
             kubectl apply -f /tmp/extra-rules.json
           fi
           if [ "${{ inputs.census }}" = "true" ]; then
-            printf '%s\n' 'apiVersion: rules.sbob/v1' 'kind: Rules' 'metadata:' '  name: open-census' '  namespace: kubescape' 'spec:' '  rules:' '    - name: "Open census"' '      enabled: true' '      id: "R9901"' '      description: "One alert per container, executable and opened path"' '      expressions:' '        message: "event.exepath + '"' '"' + event.path"' '        uniqueId: "event.exepath + '"'_'"' + event.path"' '        ruleExpression:' '          - eventType: "open"' '            expression: "!(event.path.startsWith('"'"'/sys/'"'"')) && (!event.path.startsWith('"'"'/proc/'"'"') || event.path.endsWith('"'"'/environ'"'"'))"' '      profileDependency: 2' '      severity: 1' '      supportPolicy: false' '      isTriggerAlert: false' '      mitreTactic: "TA0009"' '      mitreTechnique: "T1005"' '      tags:' '        - "open"' > /tmp/census.yaml
+            printf '%s\n' 'apiVersion: rules.sbob/v1' 'kind: Rules' 'metadata:' '  name: open-census' '  namespace: bob' 'spec:' '  rules:' '    - name: "Open census"' '      enabled: true' '      id: "R9901"' '      description: "One alert per container, executable and opened path"' '      expressions:' '        message: "event.exepath + '"' '"' + event.path"' '        uniqueId: "event.exepath + '"'_'"' + event.path"' '        ruleExpression:' '          - eventType: "open"' '            expression: "!(event.path.startsWith('"'"'/sys/'"'"')) && (!event.path.startsWith('"'"'/proc/'"'"') || event.path.endsWith('"'"'/environ'"'"'))"' '      profileDependency: 2' '      severity: 1' '      supportPolicy: false' '      isTriggerAlert: false' '      mitreTactic: "TA0009"' '      mitreTechnique: "T1005"' '      tags:' '        - "open"' > /tmp/census.yaml
             kubectl apply -f /tmp/census.yaml
             for b in $(kubectl get runtimerulealertbindings -o name); do
               kubectl get "$b" -o json | jq '.spec.rules += [{"ruleName": "Open census"}] | del(.metadata.resourceVersion, .metadata.uid, .metadata.creationTimestamp, .metadata.managedFields, .metadata.generation)' | kubectl apply -f -
             done
             echo "R9901" >> /tmp/soak-config.txt
           fi
-          kubectl -n kubescape set env ds/node-agent ENABLE_PROFILER=1
-          kubectl -n kubescape set env deploy/storage ENABLE_PROFILER=1
-          kubectl -n kubescape rollout status ds/node-agent --timeout=600s
-          kubectl -n kubescape rollout status deploy/storage --timeout=600s
-          kubectl -n kubescape get pods -o wide
+          kubectl -n bob set env ds/bob-daemon ENABLE_PROFILER=1
+          kubectl -n bob set env deploy/bob-keeper ENABLE_PROFILER=1
+          kubectl -n bob rollout status ds/bob-daemon --timeout=600s
+          kubectl -n bob rollout status deploy/bob-keeper --timeout=600s
+          kubectl -n bob get pods -o wide
       - name: Soak
         env:
           OUT: /tmp/soak
@@ -185,7 +183,7 @@ jobs:
           echo "chart ${{ inputs.chart_version }} services $SERVICES clients $CLIENTS mesh2 $MESH2 learn $LEARN_MIN steady $STEADY_MIN poll $POLL_S bind $BIND churn $CHURN_MIN period $PERIOD capacity $CAPACITY steps $CAP_STEPS step_minutes $STEP_MIN queue_size ${{ inputs.queue_size }} extra_rules $(cat /tmp/soak-config.txt 2>/dev/null | grep . || echo none)" > /tmp/soak-inputs.txt
           bash .github/mesh/soak.sh
           cp /tmp/soak-inputs.txt /tmp/soak/inputs.txt
-          helm -n kubescape get values kubescape -o yaml | grep -v -i -E 'password|username' > /tmp/soak/values.yaml
+          helm -n bob get values bob-daemon -o yaml | grep -v -i -E 'password|username' > /tmp/soak/values.yaml
       - name: Pid namespaces
         if: always() && inputs.census
         run: |
