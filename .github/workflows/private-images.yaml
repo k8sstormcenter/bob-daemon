@@ -1,5 +1,5 @@
 name: Private images
-run-name: private images ${{ inputs.IMAGE_TAG || inputs.KEEPER_TAG || inputs.PIN || 'registration' }}
+run-name: private images ${{ inputs.IMAGE_TAG || inputs.KEEPER_TAG || inputs.OPERATOR_TAG || inputs.PIN || 'registration' }}
 
 on:
   push:
@@ -40,11 +40,72 @@ on:
         description: "Keeper revision whose load-test harness the keeper benchmark image carries"
         required: false
         default: m3/integration
+      OPERATOR_REF:
+        description: "Operator commit, branch or tag to build; empty skips the operator"
+        required: false
+        default: ""
+      OPERATOR_TAG:
+        description: "Operator image tag, pushed as given, e.g. operator-<commit>"
+        required: false
+        default: ""
 
 permissions:
   contents: read
 
 jobs:
+  operator:
+    if: github.event_name == 'workflow_dispatch' && inputs.OPERATOR_REF != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check the inputs
+        env:
+          TAG: ${{ inputs.OPERATOR_TAG }}
+        run: |
+          [[ "$TAG" == operator-* ]] || { echo "OPERATOR_TAG must start with operator-"; exit 1; }
+
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          repository: k8sstormcenter/bob-operator
+          ref: ${{ inputs.OPERATOR_REF }}
+          path: src
+          persist-credentials: false
+
+      - name: Record the source
+        id: source
+        run: echo "sha=$(git -C src rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f
+
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
+        with:
+          registry: docker.io
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_PUSH_PAT || secrets.DOCKERHUB_PAT }}
+
+      - name: Operator image
+        id: operator
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8
+        with:
+          context: src
+          file: src/build/Dockerfile
+          tags: docker.io/entlein/duckling:${{ inputs.OPERATOR_TAG }}
+          build-args: |
+            image_version=${{ inputs.OPERATOR_TAG }}
+          labels: |
+            org.opencontainers.image.revision=${{ steps.source.outputs.sha }}
+          platforms: linux/amd64
+          provenance: false
+          sbom: false
+          push: true
+
+      - name: Report
+        env:
+          DIGEST: ${{ steps.operator.outputs.digest }}
+          TAG: ${{ inputs.OPERATOR_TAG }}
+          SHA: ${{ steps.source.outputs.sha }}
+        run: echo "docker.io/entlein/duckling:$TAG@$DIGEST from $SHA" >> "$GITHUB_STEP_SUMMARY"
+
   agent:
     if: github.event_name == 'workflow_dispatch' && inputs.AGENT_REF != ''
     runs-on: ubuntu-latest
