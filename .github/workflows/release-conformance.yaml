@@ -79,7 +79,6 @@ jobs:
             echo "helm repo add failed (attempt $i), retrying"; sleep 15
           done
           name=bob-daemon
-          helm show chart "release/$name" --version "${{ inputs.chart_version }}" > /dev/null 2>&1 || name=kubescape-operator
           echo "chart_name=$name" >> "$GITHUB_OUTPUT"
           helm pull "release/$name" --version "${{ inputs.chart_version }}" --untar --untardir /tmp/chart
           grep -E '^(version|appVersion):' "/tmp/chart/$name/Chart.yaml"
