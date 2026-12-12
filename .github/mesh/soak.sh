@@ -15,8 +15,8 @@ PERIOD=${PERIOD:-15}
 CAPACITY=${CAPACITY:-0}
 CAP_STEPS=${CAP_STEPS:-15,4,2,1,0.5,0.25,0.1}
 STEP_MIN=${STEP_MIN:-8}
-LABEL=kubescape.io/user-defined-profile
-CP=containerprofiles.spdx.softwarecomposition.kubescape.io
+LABEL=sbob/user-defined-profile
+CP=runtimeprofiles.profiles.sbob
 mkdir -p "$OUT"/{watch,metrics,final,logs}
 mark() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) MARK $*" | tee -a "$OUT/marks.log"; }
 now() { date -u +%Y-%m-%dT%H:%M:%S.%3NZ; }
@@ -39,9 +39,9 @@ bind_docs() {
     kubectl -n "$ns" get "$CP" -o json > "$OUT/bind/list-$ns.json" 2>> "$OUT/bind/errors.log"
     for w in $(kubectl -n "$ns" get deploy -o jsonpath='{.items[*].metadata.name}'); do
       for c in $(kubectl -n "$ns" get deploy "$w" -o jsonpath='{.spec.template.spec.containers[*].name}'); do
-        s=$(jq -r --arg w "$w" --arg c "$c" '[.items[] | select(.metadata.labels["kubescape.io/workload-name"] == $w and .metadata.labels["kubescape.io/workload-container-name"] == $c and ((.metadata.annotations // {})["kubescape.io/managed-by"] // "") != "User" and ((.metadata.annotations // {})["kubescape.io/report-series-id"] // "") == "" and (.metadata.name | test("-[0-9a-f]{32}$") | not))] | sort_by(.metadata.creationTimestamp) | last | .metadata.name // empty' "$OUT/bind/list-$ns.json")
+        s=$(jq -r --arg w "$w" --arg c "$c" '[.items[] | select(.metadata.labels["sbob/workload-name"] == $w and .metadata.labels["sbob/workload-container-name"] == $c and ((.metadata.annotations // {})["sbob/managed-by"] // "") != "User" and ((.metadata.annotations // {})["sbob/report-series-id"] // "") == "" and (.metadata.name | test("-[0-9a-f]{32}$") | not))] | sort_by(.metadata.creationTimestamp) | last | .metadata.name // empty' "$OUT/bind/list-$ns.json")
         if [ -z "$s" ]; then echo "$ns/$w/$c: no learned profile" >> "$OUT/bind/errors.log"; continue; fi
-        kubectl -n "$ns" get "$CP" "$s" -o json | jq --arg n "$w-$c" '{apiVersion, kind, metadata: {name: $n, namespace: .metadata.namespace, annotations: {"kubescape.io/managed-by": "User"}}, spec}' > "$OUT/bind/doc-$ns-$w-$c.json"
+        kubectl -n "$ns" get "$CP" "$s" -o json | jq --arg n "$w-$c" '{apiVersion, kind, subject, metadata: {name: $n, namespace: .metadata.namespace, labels: {"sbob/subject-type": .metadata.labels["sbob/subject-type"]}, annotations: {"sbob/managed-by": "User"}}, spec}' > "$OUT/bind/doc-$ns-$w-$c.json"
         kubectl create -f "$OUT/bind/doc-$ns-$w-$c.json" >> "$OUT/bind/create.log" 2>&1 || echo "$ns/$w/$c: create failed" >> "$OUT/bind/errors.log"
         printf '%s\t%s\t%s\t%s\t%s\n' "$ns" "$w" "$c" "$w-$c" "$s" >> "$OUT/bind/docs.tsv"
       done
@@ -103,7 +103,7 @@ if [ "$MESH2" = 1 ]; then
   cat "$OUT/gen2/expected-edges.tsv" >> "$OUT/expected-edges.tsv"
 fi
 
-resources=$( { kubectl api-resources --api-group=profiles.sbob -o name; kubectl api-resources --api-group=spdx.softwarecomposition.kubescape.io -o name; } 2>/dev/null | sort -u)
+resources=$(kubectl api-resources --api-group=profiles.sbob -o name 2>/dev/null | sort -u)
 echo "$resources" > "$OUT/resources.txt"
 
 for r in $resources; do
