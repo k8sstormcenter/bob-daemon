@@ -64,6 +64,7 @@ jobs:
       library_version: ${{ steps.lib.outputs.library_version }}
       ct_image_b64: ${{ steps.ct.outputs.ct_image_b64 }}
       ct_sha256: ${{ steps.ct.outputs.ct_sha256 }}
+      images_sha256: ${{ steps.images.outputs.images_sha256 }}
       requested_count: ${{ steps.m.outputs.count }}
     steps:
       - name: Install Helm
@@ -217,6 +218,45 @@ jobs:
             echo "::error::the embedded bobctl has no passing bobctl CI record"
           fi
           [ "$bad" = 0 ] && [ "$ci" = 0 ]
+      - name: Copy the chart's images once into a registry every leg pulls from
+        id: images
+        env:
+          CT_ARTIFACT_KEY: ${{ secrets.CT_ARTIFACT_KEY }}
+        run: |
+          set -euo pipefail
+          go install github.com/google/go-containerregistry/cmd/crane@v0.20.2
+          CRANE="$(go env GOPATH)/bin/crane"
+          helm template t "/tmp/chart/${{ steps.chart.outputs.chart_name }}" -n honey --kube-version 1.35.0 > /tmp/rendered.yaml
+          grep -E '^\s+image: ' /tmp/rendered.yaml | sed -E 's/^\s+image: "?([^"]+)"?\s*$/\1/' | grep '^docker\.io/' | sort -u > /tmp/chart-images.txt
+          cat /tmp/chart-images.txt
+          test -s /tmp/chart-images.txt
+          mkdir -p /tmp/registry
+          docker run -d --name cache -p 127.0.0.1:5000:5000 -v /tmp/registry:/var/lib/registry mirror.gcr.io/library/registry:2
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:5000/v2/ >/dev/null && break; sleep 1; done
+          while read -r ref; do
+            name="${ref#docker.io/}"
+            repo="${name%%@*}"
+            tag="${repo##*:}"
+            repo="${repo%:*}"
+            src="$ref"
+            case "$ref" in *@*) src="docker.io/$repo@${ref##*@}" ;; esac
+            "$CRANE" copy --insecure "$src" "127.0.0.1:5000/$repo:$tag"
+            want=$("$CRANE" digest "$src")
+            got=$("$CRANE" digest --insecure "127.0.0.1:5000/$repo:$tag")
+            echo "$ref $got"
+            test "$want" = "$got"
+          done < /tmp/chart-images.txt
+          docker stop cache >/dev/null
+          mkdir -p /tmp/images-sealed
+          sudo tar -C /tmp/registry -czf - . | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:CT_ARTIFACT_KEY -out /tmp/images-sealed/registry.tgz.enc
+          echo "images_sha256=$(sha256sum /tmp/images-sealed/registry.tgz.enc | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          ls -la /tmp/images-sealed
+      - uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882
+        with:
+          name: chart-images-sealed
+          path: /tmp/images-sealed/registry.tgz.enc
+          retention-days: 1
+          if-no-files-found: error
 
   conformance:
     needs: resolve
@@ -227,14 +267,35 @@ jobs:
       matrix:
         test: ${{ fromJson(needs.resolve.outputs.matrix) }}
     steps:
+      - uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16
+        with:
+          name: chart-images-sealed
+          path: /tmp/images-sealed
+      - name: Serve the chart's images from a local registry
+        env:
+          CT_ARTIFACT_KEY: ${{ secrets.CT_ARTIFACT_KEY }}
+          IMAGES_SHA256: ${{ needs.resolve.outputs.images_sha256 }}
+        run: |
+          set -euo pipefail
+          echo "$IMAGES_SHA256  /tmp/images-sealed/registry.tgz.enc" | sha256sum -c -
+          mkdir -p /tmp/registry
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:CT_ARTIFACT_KEY -in /tmp/images-sealed/registry.tgz.enc | sudo tar -C /tmp/registry -xzf -
+          rm -r /tmp/images-sealed
+          docker run -d --name kind-registry -v /tmp/registry:/var/lib/registry mirror.gcr.io/library/registry:2
       - name: Set up Kind
         run: |
           curl --retry 5 --retry-all-errors -Lo ./kind https://kind.sigs.k8s.io/dl/v0.31.0/kind-linux-amd64
           chmod +x ./kind
-          if [ "${{ inputs.cni }}" = cilium ]; then
-            cat > /tmp/kind.yaml <<'EOF'
+          cat > /tmp/kind.yaml <<'EOF'
           kind: Cluster
           apiVersion: kind.x-k8s.io/v1alpha4
+          containerdConfigPatches:
+          - |-
+            [plugins."io.containerd.grpc.v1.cri".registry]
+              config_path = "/etc/containerd/certs.d"
+          EOF
+          if [ "${{ inputs.cni }}" = cilium ]; then
+            cat >> /tmp/kind.yaml <<'EOF'
           networking:
             disableDefaultCNI: true
             kubeProxyMode: none
@@ -243,8 +304,11 @@ jobs:
           EOF
             ./kind create cluster --config /tmp/kind.yaml --wait 0s
           else
-            ./kind create cluster
+            ./kind create cluster --config /tmp/kind.yaml
           fi
+          docker network connect kind kind-registry
+          docker exec kind-control-plane mkdir -p /etc/containerd/certs.d/docker.io
+          printf 'server = "https://registry-1.docker.io"\n\n[host."http://kind-registry:5000"]\n  capabilities = ["pull", "resolve"]\n' | docker exec -i kind-control-plane tee /etc/containerd/certs.d/docker.io/hosts.toml
           curl --retry 5 --retry-all-errors -LO "https://dl.k8s.io/release/v1.35.0/bin/linux/amd64/kubectl"
           chmod +x ./kubectl
           sudo mv ./kubectl /usr/local/bin/kubectl
@@ -367,6 +431,9 @@ jobs:
         run: |
           set +e
           found=0
+          echo "Manifests served by the local registry"
+          docker logs kind-registry 2>&1 | grep -oE '"GET /v2/[^ ]+/manifests/[^ ]+' | sort | uniq -c
+          echo "-----------------------------------------"
           if [ -s /tmp/ct/na-follow.log ]; then
             echo "Node agent logs followed during the test (every pod incarnation, last 4000 lines)"
             tail -n 4000 /tmp/ct/na-follow.log
