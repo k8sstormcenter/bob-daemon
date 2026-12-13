@@ -125,7 +125,7 @@ jobs:
             echo "helm repo add failed (attempt $i), retrying"; sleep 15
           done
           helm upgrade --install bob-daemon release/bob-daemon --version "${{ inputs.chart_version }}" \
-            -n bob --create-namespace --wait --timeout 10m \
+            -n honey --create-namespace --wait --timeout 10m \
             --set clusterName="$(kubectl config current-context)" \
             --set imagePullSecrets=duckling-pull \
             --set imagePullSecret.server=docker.io \
@@ -134,9 +134,9 @@ jobs:
             --set alertCRD.installDefault=true \
             --set capabilities.runtimeDetection=enable \
             --set nodeAgent.config.stdoutExporter=true
-          kubectl -n bob rollout status ds/bob-daemon --timeout=600s
-          kubectl -n bob rollout status deploy/bob-keeper --timeout=600s
-          kubectl -n bob get cm bob-daemon -o json | QUEUE_SIZE="${{ inputs.queue_size }}" python3 -c '
+          kubectl -n honey rollout status ds/bob-daemon --timeout=600s
+          kubectl -n honey rollout status deploy/bob-keeper --timeout=600s
+          kubectl -n honey get cm bob-daemon -o json | QUEUE_SIZE="${{ inputs.queue_size }}" python3 -c '
           import sys,json,os
           o=json.load(sys.stdin); c=json.loads(o["data"]["config.json"])
           p=c.get("profileProjection") or {}; p["detailedMetricsEnabled"]=True; c["profileProjection"]=p
@@ -147,7 +147,7 @@ jobs:
           print(json.dumps(o))' | kubectl apply -f -
           : > /tmp/soak-config.txt
           if [ -n "${{ inputs.extra_rules }}" ]; then
-            kubectl -n bob get rules.rules.sbob default-rules -o json | jq --arg ids "${{ inputs.extra_rules }}" '($ids | split(",")) as $w | {apiVersion, kind, metadata: {name: "scan-drift-rules", namespace: .metadata.namespace}, spec: {rules: [.spec.rules[] | select(.id as $i | $w | index($i)) | .enabled = true]}}' > /tmp/extra-rules.json
+            kubectl -n honey get rules.rules.sbob default-rules -o json | jq --arg ids "${{ inputs.extra_rules }}" '($ids | split(",")) as $w | {apiVersion, kind, metadata: {name: "scan-drift-rules", namespace: .metadata.namespace}, spec: {rules: [.spec.rules[] | select(.id as $i | $w | index($i)) | .enabled = true]}}' > /tmp/extra-rules.json
             jq -r '[.spec.rules[].id] | join(",")' /tmp/extra-rules.json > /tmp/soak-config.txt
             kubectl apply -f /tmp/extra-rules.json
           fi
@@ -159,11 +159,11 @@ jobs:
             done
             echo "R9901" >> /tmp/soak-config.txt
           fi
-          kubectl -n bob set env ds/bob-daemon ENABLE_PROFILER=1
-          kubectl -n bob set env deploy/bob-keeper ENABLE_PROFILER=1
-          kubectl -n bob rollout status ds/bob-daemon --timeout=600s
-          kubectl -n bob rollout status deploy/bob-keeper --timeout=600s
-          kubectl -n bob get pods -o wide
+          kubectl -n honey set env ds/bob-daemon ENABLE_PROFILER=1
+          kubectl -n honey set env deploy/bob-keeper ENABLE_PROFILER=1
+          kubectl -n honey rollout status ds/bob-daemon --timeout=600s
+          kubectl -n honey rollout status deploy/bob-keeper --timeout=600s
+          kubectl -n honey get pods -o wide
       - name: Soak
         env:
           OUT: /tmp/soak
@@ -183,7 +183,7 @@ jobs:
           echo "chart ${{ inputs.chart_version }} services $SERVICES clients $CLIENTS mesh2 $MESH2 learn $LEARN_MIN steady $STEADY_MIN poll $POLL_S bind $BIND churn $CHURN_MIN period $PERIOD capacity $CAPACITY steps $CAP_STEPS step_minutes $STEP_MIN queue_size ${{ inputs.queue_size }} extra_rules $(cat /tmp/soak-config.txt 2>/dev/null | grep . || echo none)" > /tmp/soak-inputs.txt
           bash .github/mesh/soak.sh
           cp /tmp/soak-inputs.txt /tmp/soak/inputs.txt
-          helm -n bob get values bob-daemon -o yaml | grep -v -i -E 'password|username' > /tmp/soak/values.yaml
+          helm -n honey get values bob-daemon -o yaml | grep -v -i -E 'password|username' > /tmp/soak/values.yaml
       - name: Pid namespaces
         if: always() && inputs.census
         run: |
