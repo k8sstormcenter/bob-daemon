@@ -82,6 +82,16 @@ on:
         required: false
         type: string
         default: "8"
+      storm:
+        description: "Instead of the steady phase, run a process storm in one pod with an injection batch before, during and after"
+        required: false
+        type: boolean
+        default: false
+      storm_minutes:
+        description: "Minutes the process storm runs"
+        required: false
+        type: string
+        default: "5"
       queue_size:
         description: "node-agent orderedEventQueue.size (empty keeps the default)"
         required: false
@@ -179,6 +189,8 @@ jobs:
           CAPACITY: ${{ inputs.capacity && '1' || '0' }}
           CAP_STEPS: ${{ inputs.capacity_steps }}
           STEP_MIN: ${{ inputs.step_minutes }}
+          STORM: ${{ inputs.storm && '1' || '0' }}
+          STORM_MIN: ${{ inputs.storm_minutes }}
         run: |
           echo "chart ${{ inputs.chart_version }} services $SERVICES clients $CLIENTS mesh2 $MESH2 learn $LEARN_MIN steady $STEADY_MIN poll $POLL_S bind $BIND churn $CHURN_MIN period $PERIOD capacity $CAPACITY steps $CAP_STEPS step_minutes $STEP_MIN queue_size ${{ inputs.queue_size }} extra_rules $(cat /tmp/soak-config.txt 2>/dev/null | grep . || echo none)" > /tmp/soak-inputs.txt
           bash .github/mesh/soak.sh
