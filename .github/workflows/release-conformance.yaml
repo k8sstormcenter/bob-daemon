@@ -1,6 +1,6 @@
 name: Release Conformance
 
-run-name: "conformance ${{ inputs.chart_version }} on ${{ inputs.cni }}"
+run-name: "conformance ${{ inputs.chart_version }} on ${{ inputs.cni }}${{ inputs.runner == 'ubuntu-24.04' && ' runner=ubuntu-24.04' || '' }}"
 
 on:
   push:
@@ -44,6 +44,14 @@ on:
         required: false
         default: false
         type: boolean
+      runner:
+        description: "Runner image of the test legs: ubuntu-22.04 (kernel 6.8) or ubuntu-24.04 (kernel 7.0, where syscall-enter tracepoints reading user memory run on one CPU only)"
+        required: false
+        type: choice
+        default: ubuntu-22.04
+        options:
+          - ubuntu-22.04
+          - ubuntu-24.04
       tests:
         description: "Space-separated test names (default: the public set)"
         required: false
@@ -260,7 +268,7 @@ jobs:
 
   conformance:
     needs: resolve
-    runs-on: ubuntu-22.04
+    runs-on: ${{ inputs.runner || 'ubuntu-22.04' }}
     timeout-minutes: ${{ inputs.nested_kind && 35 || 16 }}
     strategy:
       fail-fast: false
@@ -534,7 +542,7 @@ jobs:
 
   promote:
     needs: [resolve, gate]
-    if: github.event_name == 'workflow_dispatch' && inputs.promote && needs.gate.result == 'success'
+    if: github.event_name == 'workflow_dispatch' && inputs.promote && needs.gate.result == 'success' && (inputs.runner || 'ubuntu-22.04') == 'ubuntu-22.04'
     runs-on: ubuntu-22.04
     steps:
       - name: Mark the chart latest and notify its consumers
