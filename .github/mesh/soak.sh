@@ -18,6 +18,10 @@ STEP_MIN=${STEP_MIN:-8}
 STORM=${STORM:-0}
 STORM_MIN=${STORM_MIN:-5}
 STORM_WORKERS=${STORM_WORKERS:-16}
+FLOOD=${FLOOD:-}
+FLOOD_MIN=${FLOOD_MIN:-5}
+FLOOD_WORKERS=${FLOOD_WORKERS:-8}
+FLOOD_PATHS=${FLOOD_PATHS:-50000}
 LABEL=sbob/user-defined-profile
 CP=runtimeprofiles.profiles.sbob
 mkdir -p "$OUT"/{watch,metrics,final,logs}
@@ -225,6 +229,63 @@ capacity() {
   done
   mark steady-end
 }
+flood() {
+  local na t bind=flood-deny per loop
+  mkdir -p "$OUT/flood"
+  case "$FLOOD" in denyall-*) bind=flood-missing ;; esac
+  per=$(( FLOOD_PATHS / FLOOD_WORKERS ))
+  case "$FLOOD" in
+    *-single) loop='while :; do : < /etc/hostname; done' ;;
+    *) loop="mkdir -p /d/\$w; n=0; while [ \$n -lt $per ]; do : > /d/\$w/\$n; n=\$((n+1)); done; while :; do n=0; while [ \$n -lt $per ]; do : < /d/\$w/\$n; n=\$((n+1)); done; echo \$w >> /d/rounds; done" ;;
+  esac
+  cat > "$OUT/flood/profile.json" <<EOF
+{"apiVersion":"profiles.sbob/v1beta1","kind":"RuntimeProfile","metadata":{"name":"flood-deny","namespace":"mesh-probe","labels":{"sbob/subject-type":"container"},"annotations":{"sbob/managed-by":"User"}},"subject":"container","spec":{"matchLabels":{"app":"flood"},"execs":[{"path":"/bin/sh"},{"path":"/bin/busybox"},{"path":"/bin/sleep"}]}}
+EOF
+  kubectl create -f "$OUT/flood/profile.json" > "$OUT/flood/profile-create.log" 2>&1
+  printf 't\trounds\n' > "$OUT/flood/rounds.tsv"
+  ( while true; do printf '%s\t%s\n' "$(date -u +%s)" "$(kubectl -n mesh-probe exec flood -- sh -c 'wc -l < /d/rounds' 2>/dev/null)" >> "$OUT/flood/rounds.tsv"; sleep 15; done ) &
+  t=$!
+  mark steady-start
+  mark flood-pre-inject
+  cap_inject flood-pre
+  sleep 75
+  mark "flood-start $FLOOD workers=$FLOOD_WORKERS paths=$FLOOD_PATHS bind=$bind"
+  kubectl -n mesh-probe apply -f - > /dev/null <<EOF
+apiVersion: v1
+kind: Pod
+metadata: {name: flood, labels: {app: flood, $LABEL: $bind}}
+spec:
+  restartPolicy: Never
+  containers:
+  - name: flood
+    image: docker.io/library/busybox:1.36
+    command: ["sh", "-c", "mkdir -p /d; for w in \$(seq $FLOOD_WORKERS); do ($loop) & done; sleep $(( FLOOD_MIN * 60 ))"]
+    resources:
+      requests: {cpu: 100m, memory: 64Mi}
+      limits: {cpu: "2", memory: 256Mi}
+    volumeMounts: [{name: d, mountPath: /d}]
+  volumes: [{name: d, emptyDir: {}}]
+EOF
+  kubectl -n mesh-probe wait --for=condition=Ready pod/flood --timeout=180s > /dev/null 2>&1 || kubectl -n mesh-probe get pod flood -o wide >> "$OUT/rollout-problems.txt"
+  sleep 120
+  mark flood-inject
+  cap_inject flood-mid
+  sleep $(( FLOOD_MIN * 60 - 120 ))
+  mark flood-end
+  kubectl -n mesh-probe get pod flood -o json > "$OUT/flood/pod.json" 2>/dev/null
+  kubectl -n mesh-probe delete pod flood --grace-period=0 --force > /dev/null 2>&1
+  kubectl -n "$NS" get pods -o wide > "$OUT/flood/agent-pods.txt"
+  for na in $(kubectl -n "$NS" get pods -o name | grep '/bob-daemon-'); do
+    kubectl -n "$NS" logs "$na" -c bob-daemon --timestamps --since=$(( FLOOD_MIN + 6 ))m > "$OUT/logs/flood-$(basename "$na").agentlog" 2>/dev/null
+    kubectl -n "$NS" logs "$na" -c bob-daemon --timestamps --previous > "$OUT/logs/flood-previous-$(basename "$na").agentlog" 2>/dev/null
+  done
+  sleep 240
+  mark flood-post-inject
+  cap_inject flood-post
+  sleep 75
+  kill "$t" 2>/dev/null
+  mark steady-end
+}
 storm() {
   local na t
   mkdir -p "$OUT/storm"
@@ -285,6 +346,8 @@ if [ "$CAPACITY" = 1 ]; then
   capacity
 elif [ "$STORM" = 1 ]; then
   storm
+elif [ -n "$FLOOD" ]; then
+  flood
 else
 if [ "$BIND" = 1 ]; then
   mkdir -p "$OUT/bind"
