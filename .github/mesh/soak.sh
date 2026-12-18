@@ -15,6 +15,9 @@ PERIOD=${PERIOD:-15}
 CAPACITY=${CAPACITY:-0}
 CAP_STEPS=${CAP_STEPS:-15,4,2,1,0.5,0.25,0.1}
 STEP_MIN=${STEP_MIN:-8}
+STORM=${STORM:-0}
+STORM_MIN=${STORM_MIN:-5}
+STORM_WORKERS=${STORM_WORKERS:-16}
 LABEL=sbob/user-defined-profile
 CP=runtimeprofiles.profiles.sbob
 mkdir -p "$OUT"/{watch,metrics,final,logs}
@@ -222,6 +225,51 @@ capacity() {
   done
   mark steady-end
 }
+storm() {
+  local na t
+  mkdir -p "$OUT/storm"
+  printf 't\tlast_pid\n' > "$OUT/storm/lastpid.tsv"
+  ( while true; do printf '%s\t%s\n' "$(date -u +%s)" "$(docker exec kind-control-plane cut -d' ' -f5 /proc/loadavg 2>/dev/null)" >> "$OUT/storm/lastpid.tsv"; sleep 10; done ) &
+  t=$!
+  mark steady-start
+  mark storm-pre-inject
+  cap_inject storm-pre
+  sleep 75
+  mark storm-start
+  kubectl -n mesh-probe apply -f - > /dev/null <<EOF
+apiVersion: v1
+kind: Pod
+metadata: {name: storm, labels: {app: storm}}
+spec:
+  restartPolicy: Never
+  securityContext: {runAsUser: 1000, runAsNonRoot: true}
+  containers:
+  - name: storm
+    image: docker.io/library/busybox:1.36
+    command: ["sh", "-c", "for i in \$(seq $STORM_WORKERS); do (while :; do /bin/true; done) & done; sleep $(( STORM_MIN * 60 ))"]
+    resources:
+      requests: {cpu: 100m, memory: 64Mi}
+      limits: {cpu: "2", memory: 256Mi}
+EOF
+  kubectl -n mesh-probe wait --for=condition=Ready pod/storm --timeout=180s > /dev/null 2>&1 || kubectl -n mesh-probe get pod storm -o wide >> "$OUT/rollout-problems.txt"
+  sleep 120
+  mark storm-inject
+  cap_inject storm-mid
+  sleep $(( STORM_MIN * 60 - 120 ))
+  mark storm-end
+  kubectl -n mesh-probe delete pod storm --grace-period=0 --force > /dev/null 2>&1
+  kubectl -n "$NS" get pods -o wide > "$OUT/storm/agent-pods.txt"
+  for na in $(kubectl -n "$NS" get pods -o name | grep '/bob-daemon-'); do
+    kubectl -n "$NS" logs "$na" -c bob-daemon --timestamps --since=$(( STORM_MIN + 6 ))m > "$OUT/logs/storm-$(basename "$na").agentlog" 2>/dev/null
+    kubectl -n "$NS" logs "$na" -c bob-daemon --timestamps --previous > "$OUT/logs/storm-previous-$(basename "$na").agentlog" 2>/dev/null
+  done
+  sleep 240
+  mark storm-post-inject
+  cap_inject storm-post
+  sleep 75
+  kill "$t" 2>/dev/null
+  mark steady-end
+}
 mark apply
 for m in "${manifests[@]}"; do kubectl apply -f "$m" > /dev/null; done
 for n in $(grep -h -E '^metadata: \{name: [a-z0-9-]+\}$' "${manifests[@]}" | sed -E 's/.*name: ([a-z0-9-]+)\}/\1/' | sort -u); do
@@ -235,6 +283,8 @@ kubectl get pods -A -o wide > "$OUT/pods-running.txt"
 sleep $(( LEARN_MIN * 60 ))
 if [ "$CAPACITY" = 1 ]; then
   capacity
+elif [ "$STORM" = 1 ]; then
+  storm
 else
 if [ "$BIND" = 1 ]; then
   mkdir -p "$OUT/bind"
