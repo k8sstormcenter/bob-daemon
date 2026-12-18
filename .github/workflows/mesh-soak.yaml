@@ -1,6 +1,6 @@
 name: Mesh Soak
 
-run-name: "mesh soak ${{ inputs.chart_version }} ${{ inputs.services }}x${{ inputs.clients }} mesh2=${{ inputs.mesh2 }} bind=${{ inputs.bind }} period=${{ inputs.period_seconds }} capacity=${{ inputs.capacity }}${{ inputs.storm && ' storm=true' || '' }}"
+run-name: "mesh soak ${{ inputs.chart_version }} ${{ inputs.services }}x${{ inputs.clients }} mesh2=${{ inputs.mesh2 }} bind=${{ inputs.bind }} period=${{ inputs.period_seconds }} capacity=${{ inputs.capacity }}${{ inputs.storm && ' storm=true' || '' }}${{ inputs.flood != '' && format(' flood={0}', inputs.flood) || '' }}"
 
 on:
   push:
@@ -89,6 +89,16 @@ on:
         default: false
       storm_minutes:
         description: "Minutes the process storm runs"
+        required: false
+        type: string
+        default: "5"
+      flood:
+        description: "Instead of the steady phase, run an open flood in one pod: governed-distinct, governed-single, denyall-distinct or denyall-single (empty: none)"
+        required: false
+        type: string
+        default: ""
+      flood_minutes:
+        description: "Minutes the open flood runs"
         required: false
         type: string
         default: "5"
@@ -191,8 +201,10 @@ jobs:
           STEP_MIN: ${{ inputs.step_minutes }}
           STORM: ${{ inputs.storm && '1' || '0' }}
           STORM_MIN: ${{ inputs.storm_minutes }}
+          FLOOD: ${{ inputs.flood }}
+          FLOOD_MIN: ${{ inputs.flood_minutes }}
         run: |
-          echo "chart ${{ inputs.chart_version }} services $SERVICES clients $CLIENTS mesh2 $MESH2 learn $LEARN_MIN steady $STEADY_MIN poll $POLL_S bind $BIND churn $CHURN_MIN period $PERIOD capacity $CAPACITY steps $CAP_STEPS step_minutes $STEP_MIN queue_size ${{ inputs.queue_size }} storm $STORM storm_minutes $STORM_MIN extra_rules $(cat /tmp/soak-config.txt 2>/dev/null | grep . || echo none)" > /tmp/soak-inputs.txt
+          echo "chart ${{ inputs.chart_version }} services $SERVICES clients $CLIENTS mesh2 $MESH2 learn $LEARN_MIN steady $STEADY_MIN poll $POLL_S bind $BIND churn $CHURN_MIN period $PERIOD capacity $CAPACITY steps $CAP_STEPS step_minutes $STEP_MIN queue_size ${{ inputs.queue_size }} storm $STORM storm_minutes $STORM_MIN flood ${FLOOD:-none} flood_minutes $FLOOD_MIN extra_rules $(cat /tmp/soak-config.txt 2>/dev/null | grep . || echo none)" > /tmp/soak-inputs.txt
           bash .github/mesh/soak.sh
           cp /tmp/soak-inputs.txt /tmp/soak/inputs.txt
           helm -n honey get values bob-daemon -o yaml | grep -v -i -E 'password|username' > /tmp/soak/values.yaml
