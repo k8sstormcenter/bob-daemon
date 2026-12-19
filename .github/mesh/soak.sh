@@ -219,6 +219,16 @@ cap_fire() {
   row inject R0011 mesh-probe "$pod" "$pod" "$pod" "net=1.1.1.1:443" -
   act mesh-probe "$pod" "$pod" 'echo | nc -w 2 1.1.1.1 443 > /dev/null'
 }
+tamper_inject() {
+  local pod=tamper-$1
+  kubectl -n mesh-probe run "$pod" --image=docker.io/library/busybox:1.36 --restart=Never --command -- sleep 100000 > /dev/null 2>&1
+  kubectl -n mesh-probe wait --for=condition=Ready "pod/$pod" --timeout=180s > /dev/null 2>&1 || return 0
+  sleep 20
+  row inject R1010 mesh-probe "$pod" "$pod" "$pod" "path=/etc/shadow" -
+  act mesh-probe "$pod" "$pod" 'ln -s /etc/shadow /tmp/s'
+  row inject R1012 mesh-probe "$pod" "$pod" "$pod" "path=/etc/shadow" -
+  act mesh-probe "$pod" "$pod" 'ln /etc/shadow /tmp/h'
+}
 capacity() {
   local p first=1 na
   mkdir -p "$OUT/cap"
@@ -302,6 +312,7 @@ EOF
   case "$FLOOD" in governed-*) kubectl create -f "$OUT/flood/profile.json" > "$OUT/flood/profile-create.log" 2>&1 ;; esac
   mark steady-start
   mark flood-pre-inject
+  tamper_inject flood-pre &
   cap_inject flood-pre
   sleep 75
   mark "flood-start $FLOOD workers=$FLOOD_WORKERS paths=$FLOOD_PATHS bind=$bind"
@@ -324,6 +335,7 @@ EOF
   kubectl -n mesh-probe wait --for=condition=Ready pod/flood --timeout=180s > /dev/null 2>&1 || kubectl -n mesh-probe get pod flood -o wide >> "$OUT/rollout-problems.txt"
   sleep 120
   mark flood-inject
+  tamper_inject flood-mid &
   cap_inject flood-mid
   sleep $(( FLOOD_MIN * 60 - 120 ))
   mark flood-end
@@ -337,6 +349,7 @@ EOF
   done
   sleep 240
   mark flood-post-inject
+  tamper_inject flood-post &
   cap_inject flood-post
   sleep 75
   mark steady-end
@@ -349,6 +362,7 @@ storm() {
   t=$!
   mark steady-start
   mark storm-pre-inject
+  tamper_inject storm-pre &
   cap_inject storm-pre
   sleep 75
   mark storm-start
@@ -370,6 +384,7 @@ EOF
   kubectl -n mesh-probe wait --for=condition=Ready pod/storm --timeout=180s > /dev/null 2>&1 || kubectl -n mesh-probe get pod storm -o wide >> "$OUT/rollout-problems.txt"
   sleep 120
   mark storm-inject
+  tamper_inject storm-mid &
   cap_inject storm-mid
   sleep $(( STORM_MIN * 60 - 120 ))
   mark storm-end
@@ -381,6 +396,7 @@ EOF
   done
   sleep 240
   mark storm-post-inject
+  tamper_inject storm-post &
   cap_inject storm-post
   sleep 75
   kill "$t" 2>/dev/null
