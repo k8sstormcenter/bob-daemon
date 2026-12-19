@@ -230,21 +230,18 @@ capacity() {
   mark steady-end
 }
 flood() {
-  local na t bind=flood-deny per loop
+  local na bind=flood-deny per loop
   mkdir -p "$OUT/flood"
   case "$FLOOD" in denyall-*) bind=flood-missing ;; esac
   per=$(( FLOOD_PATHS / FLOOD_WORKERS ))
   case "$FLOOD" in
     *-single) loop='while :; do : < /etc/hostname; done' ;;
-    *) loop="mkdir -p /d/\$w; n=0; while [ \$n -lt $per ]; do : > /d/\$w/\$n; n=\$((n+1)); done; while :; do n=0; while [ \$n -lt $per ]; do : < /d/\$w/\$n; n=\$((n+1)); done; echo \$w >> /d/rounds; done" ;;
+    *) loop="mkdir -p /d/\$w; n=0; while [ \$n -lt $per ]; do : > /d/\$w/\$n; n=\$((n+1)); done; while :; do n=0; while [ \$n -lt $per ]; do : < /d/\$w/\$n; n=\$((n+1)); done; echo \$w; done" ;;
   esac
   cat > "$OUT/flood/profile.json" <<EOF
 {"apiVersion":"profiles.sbob/v1beta1","kind":"RuntimeProfile","metadata":{"name":"flood-deny","namespace":"mesh-probe","labels":{"sbob/subject-type":"container"},"annotations":{"sbob/managed-by":"User"}},"subject":"container","spec":{"matchLabels":{"app":"flood"},"execs":[{"path":"/bin/sh"},{"path":"/bin/busybox"},{"path":"/bin/sleep"}]}}
 EOF
   kubectl create -f "$OUT/flood/profile.json" > "$OUT/flood/profile-create.log" 2>&1
-  printf 't\trounds\n' > "$OUT/flood/rounds.tsv"
-  ( while true; do printf '%s\t%s\n' "$(date -u +%s)" "$(kubectl -n mesh-probe exec flood -- sh -c 'wc -l < /d/rounds' 2>/dev/null)" >> "$OUT/flood/rounds.tsv"; sleep 15; done ) &
-  t=$!
   mark steady-start
   mark flood-pre-inject
   cap_inject flood-pre
@@ -273,6 +270,7 @@ EOF
   sleep $(( FLOOD_MIN * 60 - 120 ))
   mark flood-end
   kubectl -n mesh-probe get pod flood -o json > "$OUT/flood/pod.json" 2>/dev/null
+  kubectl -n mesh-probe logs flood --timestamps > "$OUT/flood/rounds.log" 2>/dev/null
   kubectl -n mesh-probe delete pod flood --grace-period=0 --force > /dev/null 2>&1
   kubectl -n "$NS" get pods -o wide > "$OUT/flood/agent-pods.txt"
   for na in $(kubectl -n "$NS" get pods -o name | grep '/bob-daemon-'); do
@@ -283,7 +281,6 @@ EOF
   mark flood-post-inject
   cap_inject flood-post
   sleep 75
-  kill "$t" 2>/dev/null
   mark steady-end
 }
 storm() {
