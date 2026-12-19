@@ -32,14 +32,8 @@ concurrency:
 jobs:
   benchmark:
     runs-on: ubuntu-latest
-    # Override read-all to keep the 'Comment on PR' step working — the
-    # peter-evans/create-or-update-comment action requires both
-    # issues:write and pull-requests:write to post benchmark results.
-    # CodeRabbit PR #39 finding (benchmark.yaml:29).
     permissions:
       contents: read
-      issues: write
-      pull-requests: write
     steps:
       - name: Checkout
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -135,15 +129,6 @@ jobs:
           python3 benchmark/compare-metrics.py --check \
             "${{ github.workspace }}/benchmark-output/before" \
             "${{ github.workspace }}/benchmark-output/after"
-
-      - name: Comment on PR
-        uses: peter-evans/create-or-update-comment@71345be0265236311c031f5c7866368bd1eff043 # v4
-        if: github.event_name == 'pull_request' && always()
-        continue-on-error: true
-        with:
-          issue-number: ${{ github.event.pull_request.number }}
-          body-path: report.md
-          comment-tag: benchmark-results
 
       - name: Upload artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
