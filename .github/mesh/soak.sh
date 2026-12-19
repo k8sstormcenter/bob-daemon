@@ -15,6 +15,7 @@ PERIOD=${PERIOD:-15}
 CAPACITY=${CAPACITY:-0}
 CAP_STEPS=${CAP_STEPS:-15,4,2,1,0.5,0.25,0.1}
 STEP_MIN=${STEP_MIN:-8}
+RESTART=${RESTART:-0}
 STORM=${STORM:-0}
 STORM_MIN=${STORM_MIN:-5}
 STORM_WORKERS=${STORM_WORKERS:-16}
@@ -138,7 +139,13 @@ pids+=($!)
 na_pod=$(kubectl -n "$NS" get pods -l app.kubernetes.io/component=bob-daemon -o name 2>/dev/null | head -1)
 [ -n "$na_pod" ] || na_pod=$(kubectl -n "$NS" get pods -o name | grep bob-daemon | head -1)
 st_pod=$(kubectl -n "$NS" get pods -o name | grep -E '/bob-keeper-' | head -1)
-kubectl -n "$NS" port-forward "$na_pod" 18080:8080 > "$OUT/metrics/pf-agent.log" 2>&1 &
+( while true; do
+    p=$(kubectl -n "$NS" get pods -l app.kubernetes.io/component=bob-daemon -o name 2>/dev/null | head -1)
+    [ -n "$p" ] || p=$(kubectl -n "$NS" get pods -o name | grep bob-daemon | head -1)
+    [ -n "$p" ] && kubectl -n "$NS" port-forward "$p" 18080:8080 >> "$OUT/metrics/pf-agent.log" 2>&1
+    echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) port-forward to $p ended" >> "$OUT/metrics/pf-agent.log"
+    sleep 2
+  done ) &
 pids+=($!)
 kubectl -n "$NS" port-forward "$st_pod" 18443:8443 > "$OUT/metrics/pf-storage.log" 2>&1 &
 pids+=($!)
@@ -195,6 +202,10 @@ cap_inject() {
   kubectl -n mesh-probe run "$pod" --image=docker.io/library/busybox:1.36 --restart=Never --command -- sleep 100000 > /dev/null 2>&1
   kubectl -n mesh-probe wait --for=condition=Ready "pod/$pod" --timeout=180s > /dev/null 2>&1 || return 0
   sleep 20
+  cap_fire "$pod"
+}
+cap_fire() {
+  local pod=$1
   row inject R0001 mesh-probe "$pod" "$pod" "$pod" "exec=/bin/uname" -
   act mesh-probe "$pod" "$pod" 'uname -a > /dev/null'
   row inject R0010 mesh-probe "$pod" "$pod" "$pod" "path=/etc/shadow" -
@@ -207,6 +218,16 @@ cap_inject() {
   act mesh-probe "$pod" "$pod" 'nslookup example.com > /dev/null'
   row inject R0011 mesh-probe "$pod" "$pod" "$pod" "net=1.1.1.1:443" -
   act mesh-probe "$pod" "$pod" 'echo | nc -w 2 1.1.1.1 443 > /dev/null'
+}
+tamper_inject() {
+  local pod=tamper-$1
+  kubectl -n mesh-probe run "$pod" --image=docker.io/library/busybox:1.36 --restart=Never --command -- sleep 100000 > /dev/null 2>&1
+  kubectl -n mesh-probe wait --for=condition=Ready "pod/$pod" --timeout=180s > /dev/null 2>&1 || return 0
+  sleep 20
+  row inject R1010 mesh-probe "$pod" "$pod" "$pod" "path=/etc/shadow" -
+  act mesh-probe "$pod" "$pod" 'ln -s /etc/shadow /tmp/s'
+  row inject R1012 mesh-probe "$pod" "$pod" "$pod" "path=/etc/shadow" -
+  act mesh-probe "$pod" "$pod" 'ln /etc/shadow /tmp/h'
 }
 capacity() {
   local p first=1 na
@@ -229,6 +250,53 @@ capacity() {
   done
   mark steady-end
 }
+restart() {
+  local old new ready del d pod
+  mkdir -p "$OUT/restart"
+  mark steady-start
+  mark restart-pre-inject
+  cap_inject restart-pre
+  sleep 75
+  for d in d15 d40 d65; do
+    kubectl -n mesh-probe run "cap-restart-$d" --image=docker.io/library/busybox:1.36 --restart=Never --command -- sleep 100000 > /dev/null 2>&1
+  done
+  for d in d15 d40 d65; do kubectl -n mesh-probe wait --for=condition=Ready "pod/cap-restart-$d" --timeout=180s > /dev/null 2>&1; done
+  sleep 30
+  old=$(kubectl -n "$NS" get pods -o name | grep '/bob-daemon-' | head -1)
+  kubectl -n "$NS" logs "$old" -c bob-daemon --timestamps > "$OUT/logs/restart-before-$(basename "$old").agentlog" 2>/dev/null
+  del=$(date -u +%s)
+  mark "restart-delete $(basename "$old")"
+  kubectl -n "$NS" delete "$old" --wait=false > /dev/null 2>&1
+  for d in 15 40 65; do
+    while [ "$(date -u +%s)" -lt $(( del + d )) ]; do sleep 1; done
+    mark "restart-inject-d$d"
+    cap_fire "cap-restart-d$d"
+  done
+  new=
+  until [ -n "$new" ]; do new=$(kubectl -n "$NS" get pods -o name | grep '/bob-daemon-' | grep -v "^$old\$" | head -1); sleep 1; done
+  kubectl -n "$NS" wait --for=condition=Ready "$new" --timeout=600s > /dev/null 2>&1 || kubectl -n "$NS" get pods -o wide >> "$OUT/rollout-problems.txt"
+  ready=$(date -u -d "$(kubectl -n "$NS" get "$new" -o jsonpath='{.status.conditions[?(@.type=="Ready")].lastTransitionTime}')" +%s 2>/dev/null)
+  [ -n "$ready" ] || ready=$(date -u +%s)
+  echo "$(date -u -d "@$ready" +%Y-%m-%dT%H:%M:%SZ) MARK restart-ready $(basename "$new")" | tee -a "$OUT/marks.log"
+  for d in 20 60 120; do
+    kubectl -n mesh-probe run "cap-restart-$d" --image=docker.io/library/busybox:1.36 --restart=Never --command -- sleep 100000 > /dev/null 2>&1
+  done
+  for d in 20 60 120; do
+    pod=cap-restart-$d
+    kubectl -n mesh-probe wait --for=condition=Ready "pod/$pod" --timeout=180s > /dev/null 2>&1
+    while [ "$(date -u +%s)" -lt $(( ready + d )) ]; do sleep 1; done
+    mark "restart-inject-$d"
+    cap_fire "$pod"
+  done
+  sleep 180
+  mark restart-post-inject
+  cap_inject restart-post
+  sleep 75
+  kubectl -n "$NS" get pods -o wide > "$OUT/restart/agent-pods.txt"
+  kubectl -n "$NS" get "$new" -o json > "$OUT/restart/agent-pod.json" 2>/dev/null
+  kubectl -n "$NS" logs "$new" -c bob-daemon --timestamps > "$OUT/logs/restart-$(basename "$new").agentlog" 2>/dev/null
+  mark steady-end
+}
 flood() {
   local na bind=flood-deny per loop
   mkdir -p "$OUT/flood"
@@ -244,6 +312,7 @@ EOF
   case "$FLOOD" in governed-*) kubectl create -f "$OUT/flood/profile.json" > "$OUT/flood/profile-create.log" 2>&1 ;; esac
   mark steady-start
   mark flood-pre-inject
+  tamper_inject flood-pre &
   cap_inject flood-pre
   sleep 75
   mark "flood-start $FLOOD workers=$FLOOD_WORKERS paths=$FLOOD_PATHS bind=$bind"
@@ -266,6 +335,7 @@ EOF
   kubectl -n mesh-probe wait --for=condition=Ready pod/flood --timeout=180s > /dev/null 2>&1 || kubectl -n mesh-probe get pod flood -o wide >> "$OUT/rollout-problems.txt"
   sleep 120
   mark flood-inject
+  tamper_inject flood-mid &
   cap_inject flood-mid
   sleep $(( FLOOD_MIN * 60 - 120 ))
   mark flood-end
@@ -279,6 +349,7 @@ EOF
   done
   sleep 240
   mark flood-post-inject
+  tamper_inject flood-post &
   cap_inject flood-post
   sleep 75
   mark steady-end
@@ -291,6 +362,7 @@ storm() {
   t=$!
   mark steady-start
   mark storm-pre-inject
+  tamper_inject storm-pre &
   cap_inject storm-pre
   sleep 75
   mark storm-start
@@ -312,6 +384,7 @@ EOF
   kubectl -n mesh-probe wait --for=condition=Ready pod/storm --timeout=180s > /dev/null 2>&1 || kubectl -n mesh-probe get pod storm -o wide >> "$OUT/rollout-problems.txt"
   sleep 120
   mark storm-inject
+  tamper_inject storm-mid &
   cap_inject storm-mid
   sleep $(( STORM_MIN * 60 - 120 ))
   mark storm-end
@@ -323,6 +396,7 @@ EOF
   done
   sleep 240
   mark storm-post-inject
+  tamper_inject storm-post &
   cap_inject storm-post
   sleep 75
   kill "$t" 2>/dev/null
@@ -343,6 +417,8 @@ if [ "$CAPACITY" = 1 ]; then
   capacity
 elif [ "$STORM" = 1 ]; then
   storm
+elif [ "$RESTART" = 1 ]; then
+  restart
 elif [ -n "$FLOOD" ]; then
   flood
 else
