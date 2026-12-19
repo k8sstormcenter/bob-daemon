@@ -15,6 +15,11 @@ on:
         description: 'After image (candidate). Defaults to building from source.'
         required: false
         type: string
+      storm:
+        description: 'Run the optional process storm phase after each load window.'
+        required: false
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       after_image:
@@ -106,6 +111,7 @@ jobs:
           BEFORE_IMAGE: ${{ steps.before-image.outputs.BEFORE_IMAGE }}
           AFTER_IMAGE: ${{ steps.resolve-after.outputs.AFTER_IMAGE }}
           OUTPUT_DIR: ${{ github.workspace }}/benchmark-output
+          STORM: ${{ inputs.storm && '1' || '0' }}
         run: |
           chmod +x benchmark/dedup-bench.sh
           benchmark/dedup-bench.sh "$BEFORE_IMAGE" "$AFTER_IMAGE"

@@ -33,6 +33,12 @@ PPROF_CPU_SECONDS=20       # on-CPU sampling window for the cpu.pprof capture
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOAD_SIM_IMAGE="quay.io/armosec/load-simulator:v2"
 OUTPUT_BASE="${OUTPUT_DIR:-${SCRIPT_DIR}/dedup-bench-output}"
+STORM="${STORM:-0}"
+STORM_WORKERS="${STORM_WORKERS:-16}"
+STORM_SECONDS="${STORM_SECONDS:-120}"
+STORM_SETTLE_SECONDS=60
+STORM_CANARY_CMDS="true id date hostname whoami"
+STORM_CANARY_RULE="R1000"
 
 PORT_FORWARD_PID=""
 
@@ -474,6 +480,135 @@ for name, query in queries.items():
     log "Metrics collection complete."
 }
 
+agent_restart_count() {
+    { kubectl get pods -l app.kubernetes.io/component=node-agent -n "$KUBESCAPE_NS" \
+        -o jsonpath='{range .items[*]}{range .status.containerStatuses[*]}{.restartCount}{"\n"}{end}{end}' 2>/dev/null || true; } \
+        | awk '{s+=$1} END {print s+0}'
+}
+
+run_storm_phase() {
+    local output_dir="$1"
+    local manifest="$SCRIPT_DIR/load-simulator/process-storm.yaml"
+    local restarts_before restarts_after storm_start storm_start_epoch
+    local injected fired=0 i pod
+    mkdir -p "$output_dir"
+
+    log "Process storm: ${STORM_WORKERS} workers for ${STORM_SECONDS}s..."
+    kubectl create namespace load-simulator --dry-run=client -o yaml | kubectl apply -f -
+    restarts_before=$(agent_restart_count)
+    storm_start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+    storm_start_epoch=$(date +%s)
+
+    sed -e "s/\(name: STORM_WORKERS, value: \)\"[0-9]*\"/\1\"${STORM_WORKERS}\"/" \
+        -e "s/\(name: STORM_SECONDS, value: \)\"[0-9]*\"/\1\"${STORM_SECONDS}\"/" \
+        "$manifest" | kubectl apply -f -
+    kubectl wait --for=condition=Ready pod/process-storm pod/storm-canary \
+        -n load-simulator --timeout=180s \
+        || log "WARNING: storm pods not ready"
+
+    sleep $(( STORM_SECONDS / 2 ))
+    injected=$(echo "$STORM_CANARY_CMDS" | wc -w)
+    log "Process storm: running ${injected} canary actions..."
+    kubectl exec storm-canary -n load-simulator -- sh -c \
+        'i=0; for c in '"$STORM_CANARY_CMDS"'; do i=$((i+1)); mkdir -p /dev/shm/canary-$i; (cd /dev/shm/canary-$i && /bin/$c >/dev/null 2>&1); done; true' \
+        || log "WARNING: canary exec failed"
+    sleep $(( STORM_SECONDS - STORM_SECONDS / 2 ))
+
+    kubectl delete pod process-storm -n load-simulator --grace-period=0 --force 2>/dev/null || true
+    log "Process storm finished, settling (${STORM_SETTLE_SECONDS}s)..."
+    sleep "$STORM_SETTLE_SECONDS"
+
+    restarts_after=$(agent_restart_count)
+    kubectl get pods -l app.kubernetes.io/component=node-agent -n "$KUBESCAPE_NS" -o json \
+        > "$output_dir/storm_agent_pods.json" 2>/dev/null || echo '{}' > "$output_dir/storm_agent_pods.json"
+
+    : > "$output_dir/storm_agent.log"
+    for pod in $(kubectl get pods -l app.kubernetes.io/component=node-agent -n "$KUBESCAPE_NS" \
+        -o jsonpath='{.items[*].metadata.name}' 2>/dev/null || true); do
+        kubectl logs "$pod" -n "$KUBESCAPE_NS" --all-containers=true --since-time="$storm_start" \
+            >> "$output_dir/storm_agent.log" 2>/dev/null || true
+        kubectl logs "$pod" -n "$KUBESCAPE_NS" --all-containers=true --previous --since-time="$storm_start" \
+            >> "$output_dir/storm_agent.log" 2>/dev/null || true
+    done
+    for i in $(seq "$injected"); do
+        if awk -v rule="$STORM_CANARY_RULE" -v marker="/dev/shm/canary-$i" \
+            'index($0, rule) && index($0, "storm-canary") && index($0, marker) {found=1} END {exit !found}' \
+            "$output_dir/storm_agent.log"; then
+            fired=$(( fired + 1 ))
+        fi
+    done
+    kubectl delete pod storm-canary -n load-simulator --grace-period=0 --force 2>/dev/null || true
+
+    start_port_forward
+    STORM_OUTPUT_DIR="$output_dir" \
+    STORM_PROM_URL="http://localhost:${PROM_LOCAL_PORT}" \
+    STORM_NAMESPACE="$KUBESCAPE_NS" \
+    STORM_WINDOW_SECONDS=$(( $(date +%s) - storm_start_epoch )) \
+    STORM_START="$storm_start" \
+    STORM_RESTARTS=$(( restarts_after - restarts_before )) \
+    STORM_INJECTED="$injected" \
+    STORM_FIRED="$fired" \
+    STORM_WORKERS="$STORM_WORKERS" \
+    STORM_SECONDS="$STORM_SECONDS" \
+    python3 - <<'PYEOF'
+import json
+import os
+
+import requests
+
+env = os.environ
+out = env["STORM_OUTPUT_DIR"]
+window = env["STORM_WINDOW_SECONDS"]
+ns = env["STORM_NAMESPACE"]
+
+
+def scalar(query):
+    try:
+        resp = requests.get(f"{env['STORM_PROM_URL']}/api/v1/query", params={"query": query}, timeout=30)
+        resp.raise_for_status()
+        result = resp.json().get("data", {}).get("result", [])
+        return float(result[0]["value"][1]) if result else None
+    except Exception as e:
+        print(f"Warning: {query}: {e}")
+        return None
+
+
+peak = scalar(
+    f'max(max_over_time(container_memory_working_set_bytes{{namespace="{ns}",'
+    f'pod=~".*node-agent.*",container!="",container!="POD"}}[{window}s]))'
+)
+dropped = scalar(f"sum(increase(node_agent_ebpf_events_dropped_total[{window}s]))")
+
+oom = False
+try:
+    with open(os.path.join(out, "storm_agent_pods.json")) as f:
+        pods = json.load(f)
+    for pod in pods.get("items", []):
+        for cs in pod.get("status", {}).get("containerStatuses", []):
+            term = cs.get("lastState", {}).get("terminated") or {}
+            if term.get("reason") == "OOMKilled" and term.get("finishedAt", "") >= env["STORM_START"]:
+                oom = True
+except Exception as e:
+    print(f"Warning: pod status: {e}")
+
+storm = {
+    "workers": int(env["STORM_WORKERS"]),
+    "seconds": int(env["STORM_SECONDS"]),
+    "agent_restarts": int(env["STORM_RESTARTS"]),
+    "oom_killed": oom,
+    "canary_injected": int(env["STORM_INJECTED"]),
+    "canary_fired": int(env["STORM_FIRED"]),
+    "memory_peak_mib": round(peak / (1024 ** 2), 3) if peak is not None else None,
+    "dropped_events": dropped,
+}
+with open(os.path.join(out, "storm.json"), "w") as f:
+    json.dump(storm, f, indent=2)
+print(json.dumps(storm))
+PYEOF
+    stop_port_forward
+    log "Process storm results saved to $output_dir/storm.json"
+}
+
 # ---------------------------------------------------------------
 #  cleanup (trap EXIT)
 # ---------------------------------------------------------------
@@ -541,6 +676,9 @@ main() {
     collect_metrics "$OUTPUT_BASE/before"
     collect_pprof_profiles "$OUTPUT_BASE/before"
     stop_port_forward
+    if [[ "$STORM" == "1" ]]; then
+        run_storm_phase "$OUTPUT_BASE/before"
+    fi
     remove_load_simulator
 
     # --- AFTER run ---
@@ -559,6 +697,9 @@ main() {
     collect_metrics "$OUTPUT_BASE/after"
     collect_pprof_profiles "$OUTPUT_BASE/after"
     stop_port_forward
+    if [[ "$STORM" == "1" ]]; then
+        run_storm_phase "$OUTPUT_BASE/after"
+    fi
 
     # --- Compare ---
     log "===== Comparison ====="

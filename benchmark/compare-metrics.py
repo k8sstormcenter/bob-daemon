@@ -265,6 +265,92 @@ def _extract_counters(data: dict | None) -> dict[str, float]:
     return counters
 
 
+def _load_storm(before_dir: Path, after_dir: Path) -> tuple[dict, dict] | None:
+    before = load_json(before_dir, "storm.json")
+    after = load_json(after_dir, "storm.json")
+    if not isinstance(before, dict) or not isinstance(after, dict):
+        return None
+    return before, after
+
+
+def _storm_value(value) -> str:
+    if value is None:
+        return "n/a"
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    if isinstance(value, float):
+        return f"{value:.1f}"
+    return str(value)
+
+
+def _storm_rows(before: dict, after: dict) -> list[tuple[str, str, str]]:
+    def canary(d: dict) -> str:
+        if d.get("canary_fired") is None or d.get("canary_injected") is None:
+            return "n/a"
+        return f"{d['canary_fired']}/{d['canary_injected']}"
+
+    rows = [
+        (label, _storm_value(before.get(key)), _storm_value(after.get(key)))
+        for label, key in (
+            ("Agent restarts", "agent_restarts"),
+            ("OOM killed", "oom_killed"),
+        )
+    ]
+    rows.append(("Canary alerts", canary(before), canary(after)))
+    rows += [
+        (label, _storm_value(before.get(key)), _storm_value(after.get(key)))
+        for label, key in (
+            ("Peak Memory (MiB)", "memory_peak_mib"),
+            ("Dropped events", "dropped_events"),
+        )
+    ]
+    return rows
+
+
+def print_storm_table_text(before_dir: Path, after_dir: Path) -> None:
+    storm = _load_storm(before_dir, after_dir)
+    if storm is None:
+        return
+    print("  Process storm")
+    print("  " + "-" * 55)
+    print(f"  {'Metric':<22}{'BEFORE':>12}{'AFTER':>12}")
+    print("  " + "-" * 55)
+    for label, bv, av in _storm_rows(*storm):
+        print(f"  {label:<22}{bv:>12}{av:>12}")
+    print()
+
+
+def print_storm_table_md(before_dir: Path, after_dir: Path) -> None:
+    storm = _load_storm(before_dir, after_dir)
+    if storm is None:
+        return
+    print("<details>")
+    print("<summary>Process storm</summary>")
+    print()
+    print("| Metric | BEFORE | AFTER |")
+    print("|--------|-------:|------:|")
+    for label, bv, av in _storm_rows(*storm):
+        print(f"| {label} | {bv} | {av} |")
+    print()
+    print("</details>")
+    print()
+
+
+def check_storm(before_dir: Path, after_dir: Path) -> list[str]:
+    storm = _load_storm(before_dir, after_dir)
+    if storm is None:
+        return []
+    before, after = storm
+    failures = []
+    br, ar = before.get("agent_restarts"), after.get("agent_restarts")
+    if br is not None and ar is not None and ar > br:
+        failures.append(f"Process storm agent restarts: before={br}, after={ar}")
+    bf, af = before.get("canary_fired"), after.get("canary_fired")
+    if bf is not None and af is not None and af < bf:
+        failures.append(f"Process storm canary alerts: before={bf}, after={af}")
+    return failures
+
+
 # ---------------------------------------------------------------
 #  Quality gate
 # ---------------------------------------------------------------
@@ -298,6 +384,7 @@ def check_degradation(
             failures.append(
                 f"{label}: +{pct:.1f}% (before={before:.3f}, after={after:.3f}, threshold={metric_threshold}%)"
             )
+    failures.extend(check_storm(before_dir, after_dir))
     return failures
 
 
@@ -347,6 +434,7 @@ def main() -> None:
         print_resource_table_md(args.before_dir, args.after_dir)
         print_dedup_table_md(args.after_dir)
         print_event_comparison_md(args.before_dir, args.after_dir)
+        print_storm_table_md(args.before_dir, args.after_dir)
     else:
         print()
         print("=" * 61)
@@ -356,6 +444,7 @@ def main() -> None:
         print_resource_table_text(args.before_dir, args.after_dir)
         print_dedup_table_text(args.after_dir)
         print_event_comparison_text(args.before_dir, args.after_dir)
+        print_storm_table_text(args.before_dir, args.after_dir)
         print("=" * 61)
         print()
 
