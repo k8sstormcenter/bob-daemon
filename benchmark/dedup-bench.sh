@@ -135,6 +135,32 @@ install_prometheus() {
 # ---------------------------------------------------------------
 #  install_kubescape / swap_image
 # ---------------------------------------------------------------
+storage_rbac() {
+    kubectl apply -f - <<YAML
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: bench-node-agent-storage
+rules:
+- apiGroups: ["spdx.softwarecomposition.kubescape.io"]
+  resources: ["*"]
+  verbs: ["get", "list", "watch", "create", "update", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: bench-node-agent-storage
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: bench-node-agent-storage
+subjects:
+- kind: ServiceAccount
+  name: node-agent
+  namespace: $KUBESCAPE_NS
+YAML
+}
+
 _helm_install_kubescape() {
     local repo="$1" tag="$2"
 
@@ -143,6 +169,7 @@ _helm_install_kubescape() {
     else
         _helm_install_kubescape_oss "$repo" "$tag"
     fi
+    storage_rbac
 }
 
 _helm_install_kubescape_oss() {
