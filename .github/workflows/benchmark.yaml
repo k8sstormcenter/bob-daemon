@@ -114,26 +114,49 @@ jobs:
           OUTPUT_DIR: ${{ github.workspace }}/benchmark-output
         run: |
           chmod +x benchmark/dedup-bench.sh
-          benchmark/dedup-bench.sh "$BEFORE_IMAGE" "$AFTER_IMAGE"
+          mkdir -p /tmp/bench
+          rc=0
+          benchmark/dedup-bench.sh "$BEFORE_IMAGE" "$AFTER_IMAGE" > /tmp/bench/run.log 2>&1 || rc=$?
+          grep '^==> \[' /tmp/bench/run.log || true
+          exit $rc
 
       - name: Generate markdown report
         if: always()
         run: |
+          mkdir -p /tmp/bench
           python3 benchmark/compare-metrics.py --format markdown \
             "${{ github.workspace }}/benchmark-output/before" \
-            "${{ github.workspace }}/benchmark-output/after" > report.md || true
+            "${{ github.workspace }}/benchmark-output/after" > /tmp/bench/report.md 2> /tmp/bench/report.err || true
 
       - name: Quality gate - check for performance degradation
         if: always()
         run: |
-          python3 benchmark/compare-metrics.py --check \
+          if python3 benchmark/compare-metrics.py --check \
             "${{ github.workspace }}/benchmark-output/before" \
-            "${{ github.workspace }}/benchmark-output/after"
+            "${{ github.workspace }}/benchmark-output/after" > /tmp/bench/gate.txt 2>&1; then
+            echo "gate: pass"
+          else
+            echo "gate: fail"
+            exit 1
+          fi
+
+      - name: Seal the results
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/sealed /tmp/bench "${{ github.workspace }}/benchmark-output"
+          cp -r "${{ github.workspace }}/benchmark-output" /tmp/bench/output
+          tar -C /tmp -czf /tmp/bench.tgz bench
+          openssl rand -hex 32 > /tmp/k
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass file:/tmp/k -in /tmp/bench.tgz -out /tmp/sealed/bench.tgz.enc
+          openssl pkeyutl -encrypt -pubin -inkey .github/mesh/result.pub -pkeyopt rsa_padding_mode:oaep -in /tmp/k -out /tmp/sealed/key.enc
+          rm -f /tmp/k /tmp/bench.tgz
+          sha256sum /tmp/sealed/*
 
       - name: Upload artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: benchmark-results
-          path: ${{ github.workspace }}/benchmark-output/
-          retention-days: 30
+          name: benchmark-sealed
+          path: /tmp/sealed
+          retention-days: 2
