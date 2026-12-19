@@ -241,7 +241,7 @@ flood() {
   cat > "$OUT/flood/profile.json" <<EOF
 {"apiVersion":"profiles.sbob/v1beta1","kind":"RuntimeProfile","metadata":{"name":"flood-deny","namespace":"mesh-probe","labels":{"sbob/subject-type":"container"},"annotations":{"sbob/managed-by":"User"}},"subject":"container","spec":{"matchLabels":{"app":"flood"},"execs":[{"path":"/bin/sh"},{"path":"/bin/busybox"},{"path":"/bin/sleep"}]}}
 EOF
-  kubectl create -f "$OUT/flood/profile.json" > "$OUT/flood/profile-create.log" 2>&1
+  case "$FLOOD" in governed-*) kubectl create -f "$OUT/flood/profile.json" > "$OUT/flood/profile-create.log" 2>&1 ;; esac
   mark steady-start
   mark flood-pre-inject
   cap_inject flood-pre
