@@ -241,21 +241,33 @@ capacity() {
   mark steady-end
 }
 restart() {
-  local old new ready d pod
+  local old new ready del d pod
   mkdir -p "$OUT/restart"
   mark steady-start
   mark restart-pre-inject
   cap_inject restart-pre
   sleep 75
+  for d in d15 d40 d65; do
+    kubectl -n mesh-probe run "cap-restart-$d" --image=docker.io/library/busybox:1.36 --restart=Never --command -- sleep 100000 > /dev/null 2>&1
+  done
+  for d in d15 d40 d65; do kubectl -n mesh-probe wait --for=condition=Ready "pod/cap-restart-$d" --timeout=180s > /dev/null 2>&1; done
+  sleep 30
   old=$(kubectl -n "$NS" get pods -o name | grep '/bob-daemon-' | head -1)
   kubectl -n "$NS" logs "$old" -c bob-daemon --timestamps > "$OUT/logs/restart-before-$(basename "$old").agentlog" 2>/dev/null
+  del=$(date -u +%s)
   mark "restart-delete $(basename "$old")"
-  kubectl -n "$NS" delete "$old" --wait=true > /dev/null 2>&1
+  kubectl -n "$NS" delete "$old" --wait=false > /dev/null 2>&1
+  for d in 15 40 65; do
+    while [ "$(date -u +%s)" -lt $(( del + d )) ]; do sleep 1; done
+    mark "restart-inject-d$d"
+    cap_fire "cap-restart-d$d"
+  done
   new=
   until [ -n "$new" ]; do new=$(kubectl -n "$NS" get pods -o name | grep '/bob-daemon-' | grep -v "^$old\$" | head -1); sleep 1; done
   kubectl -n "$NS" wait --for=condition=Ready "$new" --timeout=600s > /dev/null 2>&1 || kubectl -n "$NS" get pods -o wide >> "$OUT/rollout-problems.txt"
-  ready=$(date -u +%s)
-  mark "restart-ready $(basename "$new")"
+  ready=$(date -u -d "$(kubectl -n "$NS" get "$new" -o jsonpath='{.status.conditions[?(@.type=="Ready")].lastTransitionTime}')" +%s 2>/dev/null)
+  [ -n "$ready" ] || ready=$(date -u +%s)
+  echo "$(date -u -d "@$ready" +%Y-%m-%dT%H:%M:%SZ) MARK restart-ready $(basename "$new")" | tee -a "$OUT/marks.log"
   for d in 20 60 120; do
     kubectl -n mesh-probe run "cap-restart-$d" --image=docker.io/library/busybox:1.36 --restart=Never --command -- sleep 100000 > /dev/null 2>&1
   done
