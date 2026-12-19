@@ -259,6 +259,13 @@ install_kubescape() {
     log "Kubescape ready."
 }
 
+rollout_report() {
+    kubectl get pods -n "$KUBESCAPE_NS" -o wide || true
+    kubectl describe pod -l app.kubernetes.io/component=node-agent -n "$KUBESCAPE_NS" | tail -n 60 || true
+    kubectl logs -l app.kubernetes.io/component=node-agent -n "$KUBESCAPE_NS" --all-containers --tail=80 || true
+    kubectl logs -l app.kubernetes.io/component=node-agent -n "$KUBESCAPE_NS" --all-containers --tail=80 --previous || true
+}
+
 swap_image() {
     log "Swapping node-agent image to $1:$2..."
     _helm_install_kubescape "$1" "$2"
@@ -279,7 +286,10 @@ swap_image() {
     fi
 
     for ds in $ds_names; do
-        kubectl rollout status daemonset/"$ds" -n "$KUBESCAPE_NS" --timeout=600s
+        if ! kubectl rollout status daemonset/"$ds" -n "$KUBESCAPE_NS" --timeout=600s; then
+            rollout_report
+            die "Node-agent rollout did not finish."
+        fi
     done
     log "Node-agent rollout complete."
 }
