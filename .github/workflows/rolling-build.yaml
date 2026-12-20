@@ -1,10 +1,10 @@
-name: Private images
-run-name: private images ${{ inputs.IMAGE_TAG || inputs.KEEPER_TAG || inputs.OPERATOR_TAG || inputs.MIRROR_TAG || inputs.PIN || 'registration' }}
+name: Rolling build
+run-name: rolling build ${{ inputs.IMAGE_TAG || inputs.KEEPER_TAG || inputs.OPERATOR_TAG || inputs.MIRROR_TAG || inputs.PIN || 'registration' }}
 
 on:
   push:
-    branches: [ci/private-images]
-    paths: [.github/workflows/private-images.yaml]
+    branches: [ci/rolling-build]
+    paths: [.github/workflows/rolling-build.yaml]
   workflow_dispatch:
     inputs:
       AGENT_REF:
