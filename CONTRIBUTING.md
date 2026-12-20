@@ -1,5 +1,3 @@
 # Contributing
 
-The Kubescape project manages this document in the central project repository.
-
-Go to the [centralized CONTRIBUTING.md](https://github.com/kubescape/project-governance/blob/main/CONTRIBUTING.md)
+Please talk to us on the CNCF slack on #sbob-bill-of-behavior before Contributing code, at this point in time. This may change, once things are more stable
