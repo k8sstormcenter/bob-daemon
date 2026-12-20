@@ -9,3 +9,6 @@ Branch cleanup in progress, binaries and operator already released, incl:
 - network label abstractions
 - signature support (alpha)
 - tampering alerts
+
+When is this happening (timescale):
+- look over at the pixie fork, once the cleanup is finished there, we ll do the same here :)
