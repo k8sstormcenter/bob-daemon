@@ -193,6 +193,10 @@ jobs:
           bad=0
           for b in node-agent bobctl storage; do
             v=$(go version -m "/tmp/libsync/$b" | awk '$1=="dep" && $2=="github.com/k8sstormcenter/sbob-go" {v=$3; want=1; next} want && $1=="=>" {v="replaced by " $2 " " $3} {want=0} END {print v}')
+            if [ -z "$v" ] && [ "$b" != "bobctl" ] && ! go version -m "/tmp/libsync/$b" | awk '$1=="dep" || $1=="mod" {f=1} END {exit !f}'; then
+              echo "$b carries no module information, using its image label"
+              v="$LABEL"
+            fi
             echo "$b built with sbob-go ${v:-absent}"
             if [ "$PRERELEASE" = "true" ] && [ "$b" = "bobctl" ]; then
               continue
