@@ -398,7 +398,6 @@ jobs:
             --set capabilities.runtimeDetection=enable \
             --set 'nodeAgent.config.alertManagerExporterUrls[0]=alertmanager-operated.monitoring.svc.cluster.local:9093' \
             --set nodeAgent.config.stdoutExporter=true \
-            --set nodeAgent.config.maxLearningPeriod=2m \
             --set learningPeriod=2m \
             --set nodeAgent.config.learningPeriod=1m \
             --set nodeAgent.config.updatePeriod=30s \
